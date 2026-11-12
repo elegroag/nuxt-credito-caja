@@ -40,9 +40,9 @@
       <!-- Contenido Principal -->
       <div v-else-if="solicitud" class="space-y-6">
         <!-- Proceso de firma en KIAI -->
-        <UPageCard>
+        <UPageCard :ui="{ header: 'w-full' }">
           <template #header>
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex w-full flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                   <UIcon name="i-lucide-file-signature" class="w-5 h-5 text-primary" />

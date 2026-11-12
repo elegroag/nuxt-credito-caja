@@ -10,6 +10,7 @@ import bcrypt from "bcryptjs";
 import prisma from "../../lib/prisma.ts";
 import { configurations } from "./configurations.seed";
 import { seedCmsContenido } from "./cms-contenido.seed";
+import { empresasConvenio } from "./empresas-convenio.seed";
 import { estadosSolicitud } from "./estados-solicitud.seed";
 import { modulesSeed, routePermissionsSeed } from "./modules.seed";
 import { permissions, rolePermissionMap } from "./permissions.seed";
@@ -49,12 +50,66 @@ async function main() {
   await seedModulePermissions();
   await seedRoutePermissions();
   await seedTipoDocumentos();
+  await seedEmpresasConvenio();
   await seedConfigurations();
   const cmsCount = await seedCmsContenido(prisma);
   console.log(`✅ CMS dinámico (${cmsCount} campos) seeded`);
   await seedProductionUsers();
 
   console.log("✅ Seed de producción completado");
+}
+
+async function seedEmpresasConvenio() {
+  console.log("Seeding empresas_convenio...");
+  const now = new Date().toISOString();
+
+  for (const empresa of empresasConvenio) {
+    const { id: _id, ...rest } = empresa;
+    await prisma.empresas_convenio.upsert({
+      where: { nit: BigInt(empresa.nit) },
+      create: {
+        nit: BigInt(empresa.nit),
+        razon_social: rest.razon_social,
+        fecha_convenio: new Date(rest.fecha_convenio),
+        fecha_vencimiento: new Date(rest.fecha_vencimiento),
+        estado: rest.estado as "Activo" | "Inactivo" | "Suspendido" | "Vencido",
+        representante_documento: rest.representante_documento,
+        representante_nombre: rest.representante_nombre,
+        telefono: rest.telefono,
+        correo: rest.correo,
+        direccion: rest.direccion,
+        ciudad: rest.ciudad,
+        departamento: rest.departamento,
+        sector_economico: rest.sector_economico,
+        numero_empleados: rest.numero_empleados,
+        tipo_empresa: rest.tipo_empresa,
+        descripcion: rest.descripcion,
+        notas_internas: rest.notas_internas,
+        created_at: new Date(rest.created_at).toISOString(),
+        updated_at: new Date(rest.updated_at).toISOString()
+      },
+      update: {
+        razon_social: rest.razon_social,
+        fecha_convenio: new Date(rest.fecha_convenio),
+        fecha_vencimiento: new Date(rest.fecha_vencimiento),
+        estado: rest.estado as "Activo" | "Inactivo" | "Suspendido" | "Vencido",
+        representante_documento: rest.representante_documento,
+        representante_nombre: rest.representante_nombre,
+        telefono: rest.telefono,
+        correo: rest.correo,
+        direccion: rest.direccion,
+        ciudad: rest.ciudad,
+        departamento: rest.departamento,
+        sector_economico: rest.sector_economico,
+        numero_empleados: rest.numero_empleados,
+        tipo_empresa: rest.tipo_empresa,
+        descripcion: rest.descripcion,
+        notas_internas: rest.notas_internas,
+        updated_at: now
+      }
+    });
+  }
+  console.log(`✅ Empresas convenio seeded (${empresasConvenio.length}, upsert por NIT)`);
 }
 
 async function seedEstadosSolicitud() {
@@ -88,17 +143,21 @@ async function seedEstadosSolicitud() {
 async function seedRoles() {
   console.log("Seeding roles...");
 
-  await prisma.roles.updateMany({
-    where: { nombre: "codeudor" },
-    data: {
-      nombre: "user_codeudor",
-      etiqueta: "Codeudor",
-      descripcion:
-        "Codeudor externo que consulta responsabilidades contractuales y firma como garante",
-      tipo: "sistema",
-      updated_at: new Date().toISOString()
-    }
-  });
+  const legacyCodeudor = await prisma.roles.findUnique({ where: { nombre: "codeudor" } });
+  const modernCodeudor = await prisma.roles.findUnique({ where: { nombre: "user_codeudor" } });
+  if (legacyCodeudor && !modernCodeudor) {
+    await prisma.roles.update({
+      where: { nombre: "codeudor" },
+      data: {
+        nombre: "user_codeudor",
+        etiqueta: "Codeudor",
+        descripcion:
+          "Codeudor externo que consulta responsabilidades contractuales y firma como garante",
+        tipo: "sistema",
+        updated_at: new Date().toISOString()
+      }
+    });
+  }
 
   for (const role of roles) {
     await prisma.roles.upsert({

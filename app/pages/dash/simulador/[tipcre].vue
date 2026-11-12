@@ -315,6 +315,7 @@
                 v-model="montoInputModel"
                 type="text"
                 inputmode="numeric"
+                size="xl"
                 placeholder="ej. 1.000.000"
                 :maxlength="lineaSeleccionada.valmax.toString().length"
                 :class="montoInput?.cls"
@@ -429,9 +430,11 @@
                 <UInput v-model.number="descuentosMensuales" type="number" step="10000" min="0" />
               </UFormField>
 
-              <!-- Max endeudamiento -->
+              <!-- Max endeudamiento (informativo, fijo por ley) -->
               <UFormField label="Máximo endeudamiento" description="Por ley 50% de capacidad">
-                <UInput v-model.number="maxEndeudamientoPct" type="number" min="0" max="100" />
+                <p class="mt-1 text-base font-semibold tabular-nums">
+                  {{ fmtPct(maxEndeudamientoPct) }}
+                </p>
               </UFormField>
             </div>
           </div>

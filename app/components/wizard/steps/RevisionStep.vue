@@ -202,27 +202,6 @@
       </div>
     </UCard>
 
-    <!-- Payload JSON colapsable - Solo en desarrollo -->
-    <UCard v-if="isDevelopment" class="border-border/50 bg-muted/10 shadow-none">
-      <div class="flex items-center justify-between mb-3">
-        <p
-          class="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2"
-        >
-          <FileCode class="h-4 w-4" />
-          Payload (JSON)
-        </p>
-        <UButton variant="outline" size="sm" class="h-8 gap-2 bg-background" @click="togglePayload">
-          <PenTool class="h-3.5 w-3.5" />
-          {{ mostrarPayload ? "Ocultar" : "Mostrar" }}
-        </UButton>
-      </div>
-      <div v-if="mostrarPayload" class="rounded-lg bg-background p-4 border border-border">
-        <pre class="overflow-auto text-[10px] text-foreground font-mono leading-relaxed">{{
-          prettyPayload
-        }}</pre>
-      </div>
-    </UCard>
-
     <!-- Error de XML -->
     <div
       v-if="errorMsg"
@@ -235,8 +214,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import { FileCode, AlertCircle, ClipboardList, PenTool } from "@lucide/vue";
+import { AlertCircle, ClipboardList } from "@lucide/vue";
 
 import { useRevisionStep } from "~/composables/solicitud/useRevisionStep";
 
@@ -245,18 +223,7 @@ import type { RevisionProps } from "~~/shared/types/componentes";
 
 const props = defineProps<RevisionProps>();
 
-const config = useRuntimeConfig();
-
-const isDevelopment = computed(() => config.public.environment === "development");
-
 const {
-  // Estado
-  mostrarPayload,
-
-  // Funciones principales
-  togglePayload,
-
-  // Funciones de resumen
   getResumenEncabezado,
   getResumenSolicitud,
   getResumenSolicitante,
