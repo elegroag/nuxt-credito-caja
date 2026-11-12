@@ -5,6 +5,7 @@ import prisma from "~~/lib/prisma";
 import apiKiai from "~~/server/services/api-kiai";
 import type { KiaiProcessDetail } from "~~/server/services/api-kiai";
 import { KIAI_PROVEEDOR, mapEstadoSolicitud } from "~~/server/services/firma/kiai-firmado.mapper";
+import { documentosFirmadosService } from "~~/server/services/firma/documentos-firmados.service";
 import { loggerService } from "~~/server/utils/logger.service";
 import { loadStandaloneKiaiConfig } from "./lib/config";
 import type { SolicitudFirmaWorkerData, SolicitudFirmaWorkerResult } from "./lib/types";
@@ -175,6 +176,37 @@ async function procesarSolicitudesPendientes(): Promise<void> {
   await Log.info("nohup: ciclo finalizado", { total: solicitudes.length });
 }
 
+/** Guarda en storage el documento firmado y el certificado de auditoría de los procesos completados */
+async function descargarDocumentosFirmados(): Promise<void> {
+  const api = apiKiai(loadStandaloneKiaiConfig());
+  if (api.simulation) return;
+
+  const pendientes = await documentosFirmadosService.pendientes();
+  if (pendientes.length === 0) return;
+
+  await Log.info("nohup: descarga de documentos firmados iniciada", { procesos: pendientes.length });
+
+  for (const proceso of pendientes) {
+    if (shuttingDown) break;
+
+    try {
+      const resultado = await documentosFirmadosService.descargar(api, proceso);
+      await Log.info("nohup: documentos firmados procesados", {
+        numero_solicitud: proceso.solicitud_id,
+        proceso_id: proceso.proceso_id,
+        ...resultado
+      });
+    } catch (error: unknown) {
+      const err = error as Error;
+      await Log.error("nohup: error guardando documentos firmados", {
+        numero_solicitud: proceso.solicitud_id,
+        proceso_id: proceso.proceso_id,
+        error: err?.message || "Unknown"
+      });
+    }
+  }
+}
+
 async function iniciar(): Promise<void> {
   await Log.info("nohup: daemon de consulta KIAI iniciado", {
     intervalMinutes: INTERVAL_MS / 60000
@@ -186,6 +218,15 @@ async function iniciar(): Promise<void> {
     } catch (error: unknown) {
       const err = error as Error;
       await Log.error("nohup: error en ciclo principal", {
+        error: err?.message || "Unknown"
+      });
+    }
+
+    try {
+      await descargarDocumentosFirmados();
+    } catch (error: unknown) {
+      const err = error as Error;
+      await Log.error("nohup: error en descarga de documentos firmados", {
         error: err?.message || "Unknown"
       });
     }

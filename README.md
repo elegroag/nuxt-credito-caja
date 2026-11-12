@@ -155,21 +155,21 @@ API_FLASKPDF_PASSWORD=""
 
 ### Scripts Disponibles
 
-| Comando            | Descripción                           |
-| ------------------ | ------------------------------------- |
-| `pnpm dev`         | Servidor de desarrollo con hot-reload |
-| `pnpm build`       | Compilación para producción           |
-| `pnpm preview`     | Previsualizar build de producción     |
-| `pnpm lint`        | Ejecutar ESLint                       |
-| `pnpm typecheck`   | Verificación de tipos TypeScript      |
-| `pnpm db:generate` | Generar cliente Prisma                |
-| `pnpm db:migrate`  | Ejecutar migraciones pendientes       |
-| `pnpm db:push`     | Sincronizar esquema con base de datos |
-| `pnpm db:seed`     | Ejecutar seeders de datos             |
-| `pnpm test`        | Ejecutar pruebas (modo watch)          |
-| `pnpm test:unit`   | Pruebas unitarias                     |
-| `pnpm test:integration` | Pruebas de integración             |
-| `pnpm test:e2e`    | Pruebas E2E con Playwright             |
+| Comando                 | Descripción                           |
+| ----------------------- | ------------------------------------- |
+| `pnpm dev`              | Servidor de desarrollo con hot-reload |
+| `pnpm build`            | Compilación para producción           |
+| `pnpm preview`          | Previsualizar build de producción     |
+| `pnpm lint`             | Ejecutar ESLint                       |
+| `pnpm typecheck`        | Verificación de tipos TypeScript      |
+| `pnpm db:generate`      | Generar cliente Prisma                |
+| `pnpm db:migrate`       | Ejecutar migraciones pendientes       |
+| `pnpm db:push`          | Sincronizar esquema con base de datos |
+| `pnpm db:seed`          | Ejecutar seeders de datos             |
+| `pnpm test`             | Ejecutar pruebas (modo watch)         |
+| `pnpm test:unit`        | Pruebas unitarias                     |
+| `pnpm test:integration` | Pruebas de integración                |
+| `pnpm test:e2e`         | Pruebas E2E con Playwright            |
 
 ### Testing
 
@@ -198,12 +198,12 @@ tests/
 
 #### Pruebas de Integración API
 
-| Endpoint | Tests | Descripción |
-|----------|-------|-------------|
-| `POST /api/solicitudes/:id/generar-pdf` | 8 | Generación de PDF con mock de Flask PDF |
-| `POST /api/solicitudes/guardar-solicitud` | 15 | Creación de solicitudes con validación Zod |
-| `POST /api/auth/register` | 14 | Registro de usuarios con mock de email |
-| `GET /api/admin/convenios/:id` | 6 | Consulta de convenios con autenticación |
+| Endpoint                                  | Tests | Descripción                                |
+| ----------------------------------------- | ----- | ------------------------------------------ |
+| `POST /api/solicitudes/:id/generar-pdf`   | 8     | Generación de PDF con mock de Flask PDF    |
+| `POST /api/solicitudes/guardar-solicitud` | 15    | Creación de solicitudes con validación Zod |
+| `POST /api/auth/register`                 | 14    | Registro de usuarios con mock de email     |
+| `GET /api/admin/convenios/:id`            | 6     | Consulta de convenios con autenticación    |
 
 #### Ejecutar Tests
 
@@ -287,3 +287,21 @@ curl -X 'POST' \
   'https://comfacaenlinea.com.co:9000/api/creditos/datos-generales' \
   -H 'accept: application/json'
 ```
+
+### Migraciones
+
+La migración se aplicó con este comando, desde la carpeta `www`:
+
+```bash
+pnpm exec prisma db execute --file prisma/migrations/20260929180000_procesos_firma_documentos/migration.sql
+```
+
+`prisma db execute` ejecuta el SQL del archivo tal cual contra la base que indica `prisma.config.ts`. Con tu `.env` actual (`DATABASE_ENV=pro`), esa base es `172.168.0.15/nuxt_creditos`. El comando no revisa ni modifica el historial `_prisma_migrations`, y por eso no choca con el desalineamiento que hace que `migrate dev` proponga el reset.
+
+Después se regeneró el cliente de Prisma para que el código reconociera las columnas nuevas:
+
+```bash
+pnpm exec prisma generate
+```
+
+Es lo mismo que `pnpm db:generate`.

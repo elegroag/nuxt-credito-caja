@@ -84,6 +84,12 @@ export interface KiaiMessageResponse {
   message: string
 }
 
+export interface KiaiDocumentResponse {
+  fileName?: string
+  base64String: string
+  mimeType?: string
+}
+
 interface KiaiTokenResponse {
   access_token?: string
   expires_in?: number
@@ -289,12 +295,27 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
     return request<KiaiMessageResponse>("POST", `/api/SignatureProcess/${encodeURIComponent(id)}/cancel`, "cancelar proceso");
   };
 
+  const descargar = async (id: string, ruta: string, operacion: string): Promise<KiaiDocumentResponse> => {
+    if (simulation) {
+      throw new Error(`KIAI ${operacion}: no disponible en modo simulación`);
+    }
+    return request<KiaiDocumentResponse>("GET", `/api/SignatureProcess/${encodeURIComponent(id)}/${ruta}`, operacion);
+  };
+
+  /** Solo disponible con status = COMPLETED */
+  const descargarDocumentoFirmado = (id: string) => descargar(id, "document/signed", "descargar documento firmado");
+
+  // La documentación no trae ejemplo de respuesta; se asume el mismo formato que /document
+  const descargarAuditoria = (id: string) => descargar(id, "audit-trail-pdf", "descargar certificado de auditoría");
+
   return {
     simulation,
     getToken,
     crearProceso,
     consultarProceso,
-    cancelarProceso
+    cancelarProceso,
+    descargarDocumentoFirmado,
+    descargarAuditoria
   };
 };
 

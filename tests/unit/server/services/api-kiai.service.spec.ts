@@ -163,6 +163,27 @@ describe("apiKiai", () => {
     expect(callInit(0).headers.Authorization).toBe("Bearer tok-ciclo");
   });
 
+  it("descarga el documento firmado y el certificado de auditoría", async () => {
+    const documento = { fileName: "firmado.pdf", base64String: "JVBERi0=", mimeType: "application/pdf" };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ access_token: "tok", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse(documento))
+      .mockResolvedValueOnce(jsonResponse(documento));
+
+    const api = apiKiai(buildConfig());
+    expect(await api.descargarDocumentoFirmado("p-7")).toEqual(documento);
+    await api.descargarAuditoria("p-7");
+
+    expect(callUrl(1)).toBe("https://api.dev/api/SignatureProcess/p-7/document/signed");
+    expect(callInit(1).method).toBe("GET");
+    expect(callUrl(2)).toBe("https://api.dev/api/SignatureProcess/p-7/audit-trail-pdf");
+  });
+
+  it("en simulación no descarga documentos", async () => {
+    await expect(apiKiai(buildConfig({ simulation: true })).descargarDocumentoFirmado("MOCK-1")).rejects.toThrow("simulación");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("en simulación no llama a KIAI", async () => {
     const api = apiKiai(buildConfig({ simulation: true }));
 

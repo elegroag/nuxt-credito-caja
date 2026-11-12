@@ -18,6 +18,8 @@ Cuando un administrador inicia el firmado (`POST /api/admin/solicitudes/:id/inic
 | `CANCELLED` | `APROBADA` (puede reenviarse a firma) |
 | `EXPIRED` | `APROBADA` (permite reenviar a firma) |
 
+5. Al final de cada ciclo descarga el documento firmado (`/document/signed`) y el certificado de auditoría (`/audit-trail-pdf`) de los procesos `COMPLETED` no simulados que aún no los tengan. Los guarda en `storage/firmados/<solicitud>/<uuid>.pdf` y registra la ruta en `procesos_firma.documento_firmado_ruta` y `procesos_firma.auditoria_ruta`. Cuando ambos están guardados, registra la fecha en `documentos_descargados_en`. Si una descarga falla, la ruta queda vacía y se reintenta en el ciclo siguiente (máximo 20 procesos por ciclo). En modo simulación no se descarga nada.
+
 Solo cambia la solicitud si sigue en `PENDIENTE_FIRMADO`. Se omiten sin consultar a KIAI:
 
 - Las solicitudes cuyo proceso más reciente es simulado (`procesos_firma.simulado = true`, creado con `KIAI_SIMULATION=true`). Siguen en `PENDIENTE_FIRMADO` hasta reenviarlas a firma.
@@ -36,6 +38,8 @@ app.ts (loop principal)
                           └─ apiKiai.consultarProceso(proceso_id)
   │
   └─ sincronizarProceso(): procesos_firma + solicitud + timeline (transacción)
+  │
+  └─ descargarDocumentosFirmados(): documento firmado + auditoría → storage/firmados
 ```
 
 | Archivo | Responsabilidad |
@@ -45,12 +49,12 @@ app.ts (loop principal)
 | `lib/config.ts` | Carga variables `KIAI_*` desde `.env` (sin contexto Nuxt) |
 | `lib/types.ts` | Tipos de `workerData` y resultado del worker |
 
-El proceso corre con `tsx` y no requiere que el servidor Nuxt esté levantado. Reutiliza `lib/prisma.ts`, `server/services/api-kiai.ts` y `server/services/firma/kiai-firmado.mapper.ts`.
+El proceso corre con `tsx` y no requiere que el servidor Nuxt esté levantado. Reutiliza `lib/prisma.ts`, `server/services/api-kiai.ts`, `server/services/firma/kiai-firmado.mapper.ts` y `server/services/firma/documentos-firmados.service.ts`. Debe compartir la carpeta `storage/` con la app (en Docker, el volumen `./www/storage`), porque la app sirve los PDF guardados por el daemon.
 
 ## Requisitos
 
 - Cliente Prisma generado: `pnpm db:generate`
-- Migración `procesos_firma` aplicada en la base de datos.
+- Migraciones `procesos_firma` y `procesos_firma_documentos` aplicadas en la base de datos.
 - Archivo `.env` con las mismas variables que usa la app Nuxt:
 
 ```env

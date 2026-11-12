@@ -104,6 +104,42 @@
             <p>Última consulta: {{ formatearFecha(proceso.ultima_consulta) }}</p>
           </div>
 
+          <div v-if="proceso.estado === 'COMPLETED' && !proceso.simulado" class="border-t pt-4">
+            <h3 class="text-sm font-medium text-foreground mb-3">Documentos firmados</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <UButton
+                v-if="proceso.documento_firmado_disponible"
+                variant="outline"
+                color="neutral"
+                size="sm"
+                icon="i-lucide-file-check"
+                :to="urlFor(`/api/admin/solicitudes/${solicitudId}/procesos-firma/${proceso.id}/descargar?tipo=firmado`)"
+                external
+                target="_blank"
+              >
+                Documento firmado
+              </UButton>
+              <UButton
+                v-if="proceso.auditoria_disponible"
+                variant="outline"
+                color="neutral"
+                size="sm"
+                icon="i-lucide-shield-check"
+                :to="urlFor(`/api/admin/solicitudes/${solicitudId}/procesos-firma/${proceso.id}/descargar?tipo=auditoria`)"
+                external
+                target="_blank"
+              >
+                Certificado de auditoría
+              </UButton>
+              <p
+                v-if="!proceso.documento_firmado_disponible || !proceso.auditoria_disponible"
+                class="text-xs text-muted-foreground"
+              >
+                Pendiente de descarga desde KIAI: el monitor lo reintenta automáticamente.
+              </p>
+            </div>
+          </div>
+
           <div class="border-t pt-4">
             <h3 class="text-sm font-medium text-foreground mb-3">Firmantes</h3>
             <p v-if="!proceso.firmantes?.length" class="text-sm text-muted-foreground">
@@ -178,6 +214,8 @@ interface ProcesoHistorial {
   ultima_consulta: string | null;
   firmantes_completados: number;
   firmantes_pendientes: number;
+  documento_firmado_disponible: boolean;
+  auditoria_disponible: boolean;
   firmantes: FirmanteProceso[] | null;
 }
 
@@ -195,7 +233,7 @@ definePageMeta({
 
 const route = useRoute();
 const router = useRouter();
-const { getJson } = useApi();
+const { getJson, urlFor } = useApi();
 const { ready } = useSession();
 
 const solicitudId = computed(() => route.params.id as string);

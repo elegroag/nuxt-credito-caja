@@ -63,6 +63,8 @@ export default defineEventHandler(async (event: H3Event) => {
         procesos: solicitud.procesos_firma.map((p) => ({
           id: String(p.id),
           ...resumirProcesoFirma(p, solicitud._count.firmantes_solicitud),
+          documento_firmado_disponible: Boolean(p.documento_firmado_ruta),
+          auditoria_disponible: Boolean(p.auditoria_ruta),
           firmantes: extraerFirmantes(p.respuesta)
         }))
       },
