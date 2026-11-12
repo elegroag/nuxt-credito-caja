@@ -123,21 +123,13 @@
         </form>
       </div>
 
-      <div class="mt-8 text-center space-y-3">
+      <div class="mt-8 text-center">
         <NuxtLink
           to="/login"
           class="text-sm font-medium text-primary hover:underline"
         >
           Volver al inicio de sesión
         </NuxtLink>
-        <div>
-          <NuxtLink
-            to="/"
-            class="text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            ← Volver al inicio
-          </NuxtLink>
-        </div>
       </div>
     </div>
 

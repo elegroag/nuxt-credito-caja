@@ -1,3 +1,6 @@
+overrides:
+  # Fuerza sharp parcheado; @nuxt/image → ipx@3 aún pide ^0.34.5
+  sharp: ^0.35.5
 allowBuilds:
   '@parcel/watcher': true
   '@prisma/engines': true
@@ -14,9 +17,9 @@ ignoredBuiltDependencies:
   - '@prisma/engines'
   - "@tailwindcss/oxide"
   - esbuild
-  - sharp
   - unrs-resolver
   - vue-demi
 onlyBuiltDependencies:
   - '@prisma/client'
   - prisma
+  - sharp

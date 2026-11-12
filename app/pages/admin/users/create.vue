@@ -45,7 +45,6 @@ const opcionesTipoDoc = [
 
 <template>
   <div class="mx-auto max-w-3xl px-4 py-6 sm:py-8 space-y-6">
-    <!-- Header -->
     <div class="flex items-center gap-4">
       <UButton
         variant="ghost"
@@ -54,7 +53,11 @@ const opcionesTipoDoc = [
         @click="goBack()"
       />
       <div>
-        <h1 class="text-xl font-semibold text-foreground">
+        <h1 class="text-xl font-semibold text-foreground flex items-center gap-2">
+          <UIcon
+            name="i-lucide-user-plus"
+            class="w-5 h-5 text-primary"
+          />
           Crear Nuevo Usuario
         </h1>
         <p class="text-sm text-muted-foreground">
@@ -63,10 +66,9 @@ const opcionesTipoDoc = [
       </div>
     </div>
 
-    <!-- Error general -->
     <UAlert
       v-if="errors.general"
-      color="destructive"
+      color="error"
       variant="subtle"
       icon="i-lucide-triangle-alert"
       :title="errors.general"
@@ -76,7 +78,6 @@ const opcionesTipoDoc = [
       class="space-y-6"
       @submit.prevent="handleSubmit"
     >
-      <!-- Información Básica -->
       <UPageCard
         title="Información Básica"
         description="Credenciales de acceso y rol del usuario."
@@ -92,12 +93,9 @@ const opcionesTipoDoc = [
               v-model="form.username"
               placeholder="ej: jperez"
               icon="i-lucide-user"
-              :color="errors.username ? 'destructive' : undefined"
+              :color="errors.username ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.username }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -110,12 +108,9 @@ const opcionesTipoDoc = [
               type="email"
               placeholder="correo@ejemplo.com"
               icon="i-lucide-mail"
-              :color="errors.email ? 'destructive' : undefined"
+              :color="errors.email ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.email }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -128,12 +123,9 @@ const opcionesTipoDoc = [
               type="password"
               placeholder="Mínimo 8 caracteres"
               icon="i-lucide-lock"
-              :color="errors.password ? 'destructive' : undefined"
+              :color="errors.password ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.password }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -146,12 +138,9 @@ const opcionesTipoDoc = [
               type="password"
               placeholder="Repita la contraseña"
               icon="i-lucide-lock-keyhole"
-              :color="errors.confirmPassword ? 'destructive' : undefined"
+              :color="errors.confirmPassword ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.confirmPassword }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -168,9 +157,6 @@ const opcionesTipoDoc = [
               placeholder="Seleccione roles..."
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.roles }}</span>
-            </template>
           </UFormField>
 
           <UFormField label="Estado">
@@ -185,7 +171,6 @@ const opcionesTipoDoc = [
         </div>
       </UPageCard>
 
-      <!-- Datos Personales -->
       <UPageCard
         title="Datos Personales"
         description="Información de identificación del usuario."
@@ -201,12 +186,9 @@ const opcionesTipoDoc = [
               v-model="form.nombre"
               placeholder="Nombres del usuario"
               icon="i-lucide-user"
-              :color="errors.nombre ? 'destructive' : undefined"
+              :color="errors.nombre ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.nombre }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -218,12 +200,9 @@ const opcionesTipoDoc = [
               v-model="form.apellido"
               placeholder="Apellidos del usuario"
               icon="i-lucide-user"
-              :color="errors.apellido ? 'destructive' : undefined"
+              :color="errors.apellido ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.apellido }}</span>
-            </template>
           </UFormField>
 
           <UFormField label="Tipo de Documento">
@@ -244,14 +223,9 @@ const opcionesTipoDoc = [
               v-model="form.numero_documento"
               placeholder="Número de documento"
               icon="i-lucide-id-card"
-              :color="errors.numero_documento ? 'destructive' : undefined"
+              :color="errors.numero_documento ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{
-                errors.numero_documento
-              }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -264,17 +238,13 @@ const opcionesTipoDoc = [
               type="tel"
               placeholder="Ej: 3001234567"
               icon="i-lucide-phone"
-              :color="errors.phone ? 'destructive' : undefined"
+              :color="errors.phone ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.phone }}</span>
-            </template>
           </UFormField>
         </div>
       </UPageCard>
 
-      <!-- Acciones -->
       <div class="flex justify-end gap-3">
         <UButton
           type="button"

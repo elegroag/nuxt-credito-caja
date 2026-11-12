@@ -54,7 +54,6 @@ const opcionesTipoDoc = [
 
 <template>
   <div class="mx-auto max-w-3xl px-4 py-6 sm:py-8 space-y-6">
-    <!-- Header -->
     <div class="flex items-center gap-4">
       <UButton
         variant="ghost"
@@ -63,7 +62,11 @@ const opcionesTipoDoc = [
         @click="goBack()"
       />
       <div>
-        <h1 class="text-xl font-semibold text-foreground">
+        <h1 class="text-xl font-semibold text-foreground flex items-center gap-2">
+          <UIcon
+            name="i-lucide-user-pen"
+            class="w-5 h-5 text-primary"
+          />
           Editar Usuario
         </h1>
         <p class="text-sm text-muted-foreground">
@@ -73,50 +76,47 @@ const opcionesTipoDoc = [
       </div>
     </div>
 
-    <!-- Error general -->
     <UAlert
       v-if="errors.general"
-      color="destructive"
+      color="error"
       variant="subtle"
       icon="i-lucide-triangle-alert"
       :title="errors.general"
     />
 
-    <!-- Loading inicial -->
     <div
       v-if="loading && !usuario"
-      class="flex flex-col items-center justify-center py-16"
+      class="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground"
     >
       <UIcon
         name="i-lucide-loader-2"
-        class="w-10 h-10 animate-spin text-primary mb-4"
+        class="w-10 h-10 animate-spin text-primary"
       />
-      <p class="text-muted-foreground">
+      <p class="text-sm">
         Cargando información del usuario...
       </p>
     </div>
 
-    <!-- Error State -->
     <div
       v-else-if="error && !usuario"
-      class="flex flex-col items-center justify-center py-16"
+      class="flex flex-col items-center justify-center py-16 gap-3"
     >
       <UIcon
         name="i-lucide-x-circle"
-        class="w-10 h-10 text-destructive mb-4"
+        class="w-10 h-10 text-error"
       />
-      <p class="text-destructive mb-4">
+      <p class="text-error mb-2">
         {{ error }}
       </p>
       <UButton
         variant="outline"
+        color="neutral"
         @click="cargarUsuario"
       >
         Reintentar
       </UButton>
     </div>
 
-    <!-- Formulario -->
     <form
       v-else-if="usuario"
       class="space-y-6"
@@ -137,12 +137,9 @@ const opcionesTipoDoc = [
               v-model="form.username"
               placeholder="ej: jperez"
               icon="i-lucide-user"
-              :color="errors.username ? 'destructive' : undefined"
+              :color="errors.username ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.username }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -155,12 +152,9 @@ const opcionesTipoDoc = [
               type="email"
               placeholder="correo@ejemplo.com"
               icon="i-lucide-mail"
-              :color="errors.email ? 'destructive' : undefined"
+              :color="errors.email ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.email }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -172,12 +166,9 @@ const opcionesTipoDoc = [
               type="password"
               placeholder="Dejar vacío para no cambiar"
               icon="i-lucide-lock"
-              :color="errors.password ? 'destructive' : undefined"
+              :color="errors.password ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.password }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -189,12 +180,9 @@ const opcionesTipoDoc = [
               type="password"
               placeholder="Confirmar nueva contraseña"
               icon="i-lucide-lock-keyhole"
-              :color="errors.confirmPassword ? 'destructive' : undefined"
+              :color="errors.confirmPassword ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.confirmPassword }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -211,9 +199,6 @@ const opcionesTipoDoc = [
               placeholder="Seleccione roles..."
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.roles }}</span>
-            </template>
           </UFormField>
 
           <UFormField label="Estado">
@@ -243,12 +228,9 @@ const opcionesTipoDoc = [
               v-model="form.nombre"
               placeholder="Nombres del usuario"
               icon="i-lucide-user"
-              :color="errors.nombre ? 'destructive' : undefined"
+              :color="errors.nombre ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.nombre }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -260,12 +242,9 @@ const opcionesTipoDoc = [
               v-model="form.apellido"
               placeholder="Apellidos del usuario"
               icon="i-lucide-user"
-              :color="errors.apellido ? 'destructive' : undefined"
+              :color="errors.apellido ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.apellido }}</span>
-            </template>
           </UFormField>
 
           <UFormField label="Tipo de Documento">
@@ -286,12 +265,9 @@ const opcionesTipoDoc = [
               v-model="form.numero_documento"
               placeholder="Número de documento"
               icon="i-lucide-id-card"
-              :color="errors.numero_documento ? 'destructive' : undefined"
+              :color="errors.numero_documento ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.numero_documento }}</span>
-            </template>
           </UFormField>
 
           <UFormField
@@ -304,12 +280,9 @@ const opcionesTipoDoc = [
               type="tel"
               placeholder="Ej: 3001234567"
               icon="i-lucide-phone"
-              :color="errors.phone ? 'destructive' : undefined"
+              :color="errors.phone ? 'error' : undefined"
               class="w-full"
             />
-            <template #error>
-              <span class="text-destructive">{{ errors.phone }}</span>
-            </template>
           </UFormField>
         </div>
       </UPageCard>

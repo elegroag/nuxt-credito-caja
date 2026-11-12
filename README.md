@@ -165,7 +165,9 @@ API_FLASKPDF_PASSWORD=""
 | `pnpm db:generate`      | Generar cliente Prisma                |
 | `pnpm db:migrate`       | Ejecutar migraciones pendientes       |
 | `pnpm db:push`          | Sincronizar esquema con base de datos |
-| `pnpm db:seed`          | Ejecutar seeders de datos             |
+| `pnpm db:seed`          | Seed completo de desarrollo/demo      |
+| `pnpm db:seed:prod`     | Seed de producción (param + usuarios) |
+| `pnpm db:ensure-schema` | Asegura columnas conocidas faltantes  |
 | `pnpm test`             | Ejecutar pruebas (modo watch)         |
 | `pnpm test:unit`        | Pruebas unitarias                     |
 | `pnpm test:integration` | Pruebas de integración                |
