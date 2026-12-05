@@ -23,6 +23,10 @@ logs
 .env.production
 !.env.example
 
+# Entorno de producción Docker (raíz del repo, fuera de www/): contiene secretos
+.env.docker
+!.env.docker.example
+
 /app/generated/prisma
 /prisma/generated/
 /prisma/migrations/

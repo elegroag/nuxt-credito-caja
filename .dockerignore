@@ -1,0 +1,70 @@
+# Contexto de build: www/ (nunca la raíz del repo: contiene ssh_keys/)
+# -----------------------------------------------------------------------------
+
+# Dependencias y artefactos: se generan dentro de la imagen
+node_modules
+.pnpm-store
+.nuxt
+.nitro
+.output
+.cache
+dist
+# Cliente Prisma generado: se regenera con `pnpm db:generate` en la imagen.
+# OJO: usar ruta explícita. El patrón suelto `generated` también excluiría
+# cualquier carpeta llamada así en el futuro.
+prisma/generated
+/app/generated
+
+# Secretos: nunca deben entrar al contexto de build
+.env
+.env.*
+!.env.template
+
+# VCS y configuración de editores / agentes
+.git
+.gitignore
+.github
+.vscode
+.idea
+.windsurf
+.cursor
+.claude
+.agents
+.kilo
+.hermes
+.opencode
+.codex
+.trae
+.pi
+.kiro
+.gemini
+
+# Tests y tooling: no se usan en producción
+tests
+playwright.config.ts
+vitest.config.ts
+eslint.config.mjs
+prettier.config.mjs
+renovate.json
+.editorconfig
+
+# NO excluir tsconfig.json: define los alias @/*, ~/* y ~~/* que Nuxt necesita
+# para resolver imports (sin él el build falla con "Failed to resolve import
+# source"). Los .nuxt/tsconfig.* que referencia se generan dentro de la imagen.
+
+# Datos en runtime (bind mount) y logs
+storage
+*.log
+logs
+
+# Documentación y artefactos sueltos
+docs
+README.md
+AGENTS.md
+CLAUDE.md
+LICENSE
+payload-api-flask-pdf.json
+payload-generate-pdf.json
+*.sql
+*.md
+Dockerfile.debug
