@@ -103,6 +103,15 @@
           </div>
         </div>
 
+        <!-- Recordar credenciales (identificador + contraseña en localStorage) -->
+        <div class="flex items-center gap-2 px-1">
+          <UCheckbox
+            :model-value="rememberMe"
+            label="Recordarme"
+            @update:model-value="setRememberMe($event === true)"
+          />
+        </div>
+
         <!-- Captcha -->
         <div class="flex flex-col items-center gap-2 text-center">
           <label class="text-sm font-medium text-foreground p-2">Código de la imagen</label>
@@ -269,6 +278,9 @@ const {
   tipoDocumento,
   numeroDocumento,
   password,
+  rememberMe,
+  setRememberMe,
+  loadRememberedLogin,
   captcha,
   captchaTexto,
   cargandoCaptcha,
@@ -299,6 +311,7 @@ watch(errorMsg, (newVal) => {
 });
 
 onMounted(async () => {
+  loadRememberedLogin();
   await checkConnection();
   await checkAuthAndRedirect();
   await cargarCaptcha();

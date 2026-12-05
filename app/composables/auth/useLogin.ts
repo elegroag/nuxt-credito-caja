@@ -10,6 +10,16 @@ import type { CaptchaDTO } from "~~/shared/types/captcha";
 export type LoginMode = "username" | "documento";
 
 const CAPTCHA_REFRESH_MS = 3 * 60_000;
+const REMEMBER_STORAGE_KEY = "comfaca.login.remember";
+
+interface RememberedLogin {
+  mode: LoginMode
+  username?: string
+  tipoDocumento?: string
+  numeroDocumento?: string
+  /** Contraseña en claro en localStorage (riesgo XSS / dispositivo compartido). */
+  password?: string
+}
 
 interface LoginResponseData {
   access_token?: string
@@ -42,12 +52,94 @@ export function useLogin() {
   const tipoDocumento = ref(getDefaultTipoDocumento());
   const numeroDocumento = ref("");
   const password = ref("");
+  const rememberMe = ref(false);
   const captcha = ref<CaptchaDTO | null>(null);
   const captchaTexto = ref("");
   const cargandoCaptcha = ref(false);
   const loading = ref(false);
   const errorMsg = ref("");
   let renovacionCaptcha: ReturnType<typeof setInterval> | undefined;
+
+  const clearRememberedLogin = (): void => {
+    if (!import.meta.client) return;
+    try {
+      localStorage.removeItem(REMEMBER_STORAGE_KEY);
+    } catch {
+      // ignore quota / privacy mode
+    }
+  };
+
+  const persistRememberedLogin = (): void => {
+    if (!import.meta.client) return;
+
+    if (!rememberMe.value) {
+      clearRememberedLogin();
+      return;
+    }
+
+    const payload: RememberedLogin
+      = loginMode.value === "documento"
+        ? {
+          mode: "documento",
+          tipoDocumento: tipoDocumento.value,
+          numeroDocumento: numeroDocumento.value.trim(),
+          password: password.value
+        }
+        : {
+          mode: "username",
+          username: username.value.trim(),
+          password: password.value
+        };
+
+    try {
+      localStorage.setItem(REMEMBER_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore quota / privacy mode
+    }
+  };
+
+  const loadRememberedLogin = (): void => {
+    if (!import.meta.client) return;
+
+    try {
+      const raw = localStorage.getItem(REMEMBER_STORAGE_KEY);
+      if (!raw) return;
+
+      const parsed = JSON.parse(raw) as RememberedLogin;
+      if (parsed.mode !== "username" && parsed.mode !== "documento") {
+        clearRememberedLogin();
+        return;
+      }
+
+      loginMode.value = parsed.mode;
+      rememberMe.value = true;
+
+      if (typeof parsed.password === "string") {
+        password.value = parsed.password;
+      }
+
+      if (parsed.mode === "documento") {
+        if (typeof parsed.tipoDocumento === "string" && parsed.tipoDocumento) {
+          tipoDocumento.value = parsed.tipoDocumento;
+        }
+        if (typeof parsed.numeroDocumento === "string") {
+          numeroDocumento.value = parsed.numeroDocumento;
+        }
+        return;
+      }
+
+      if (typeof parsed.username === "string") {
+        username.value = parsed.username;
+      }
+    } catch {
+      clearRememberedLogin();
+    }
+  };
+
+  const setRememberMe = (value: boolean): void => {
+    rememberMe.value = value;
+    if (!value) clearRememberedLogin();
+  };
 
   const setLoginMode = (mode: LoginMode): void => {
     loginMode.value = mode;
@@ -255,6 +347,7 @@ export function useLogin() {
       }
 
       clearDashboardMenu();
+      persistRememberedLogin();
 
       setSession({
         accessToken,
@@ -329,6 +422,9 @@ export function useLogin() {
     tipoDocumento,
     numeroDocumento,
     password,
+    rememberMe,
+    setRememberMe,
+    loadRememberedLogin,
     captcha,
     captchaTexto,
     cargandoCaptcha,

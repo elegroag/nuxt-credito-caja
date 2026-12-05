@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useEditUser } from "~/composables/admin/useEditUser";
 import { useApi } from "~/composables/useApi";
 import { getTiposDocumentoOptions } from "~/lib/tipos_documento";
@@ -22,6 +22,52 @@ const {
 
 const api = useApi();
 const opcionesRoles = ref<{ label: string, value: string }[]>([]);
+
+const passwordModalOpen = ref(false);
+const draftPassword = ref("");
+const draftConfirmPassword = ref("");
+const modalErrors = ref<Record<string, string>>({});
+
+const passwordPending = computed(
+  () => form.password.length >= 8 && form.password === form.confirmPassword
+);
+
+const openPasswordModal = (): void => {
+  draftPassword.value = form.password;
+  draftConfirmPassword.value = form.confirmPassword;
+  modalErrors.value = {};
+  passwordModalOpen.value = true;
+};
+
+const clearPasswordChange = (): void => {
+  form.password = "";
+  form.confirmPassword = "";
+  draftPassword.value = "";
+  draftConfirmPassword.value = "";
+  modalErrors.value = {};
+};
+
+const confirmPasswordChange = (): void => {
+  modalErrors.value = {};
+
+  if (!draftPassword.value) {
+    modalErrors.value.password = "La contraseña es requerida";
+  } else if (draftPassword.value.length < 8) {
+    modalErrors.value.password = "La contraseña debe tener al menos 8 caracteres";
+  }
+
+  if (!draftConfirmPassword.value) {
+    modalErrors.value.confirmPassword = "La confirmación de contraseña es requerida";
+  } else if (draftPassword.value !== draftConfirmPassword.value) {
+    modalErrors.value.confirmPassword = "Las contraseñas no coinciden";
+  }
+
+  if (Object.keys(modalErrors.value).length > 0) return;
+
+  form.password = draftPassword.value;
+  form.confirmPassword = draftConfirmPassword.value;
+  passwordModalOpen.value = false;
+};
 
 onMounted(async () => {
   try {
@@ -154,34 +200,6 @@ const opcionesTipoDoc = getTiposDocumentoOptions();
           </UFormField>
 
           <UFormField
-            label="Nueva Contraseña"
-            :error="errors.password"
-          >
-            <UInput
-              v-model="form.password"
-              type="password"
-              placeholder="Dejar vacío para no cambiar"
-              icon="i-lucide-lock"
-              :color="errors.password ? 'error' : undefined"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
-            label="Confirmar Contraseña"
-            :error="errors.confirmPassword"
-          >
-            <UInput
-              v-model="form.confirmPassword"
-              type="password"
-              placeholder="Confirmar nueva contraseña"
-              icon="i-lucide-lock-keyhole"
-              :color="errors.confirmPassword ? 'error' : undefined"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
             label="Roles"
             required
             :error="errors.roles"
@@ -285,27 +303,126 @@ const opcionesTipoDoc = getTiposDocumentoOptions();
         </div>
       </UPageCard>
 
-      <div class="flex justify-end gap-3">
+      <div class="space-y-2">
+        <p
+          v-if="errors.password || errors.confirmPassword"
+          class="text-right text-sm text-error"
+        >
+          {{ errors.password || errors.confirmPassword }}
+        </p>
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <span
+            v-if="passwordPending"
+            class="inline-flex items-center gap-1.5 text-sm text-success"
+          >
+            <UIcon
+              name="i-lucide-check-circle"
+              class="h-4 w-4"
+            />
+            Nueva contraseña pendiente
+          </span>
+          <UButton
+            v-if="passwordPending"
+            type="button"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-rotate-ccw"
+            :disabled="loading"
+            @click="clearPasswordChange"
+          >
+            Descartar cambio
+          </UButton>
+          <UButton
+            type="button"
+            color="primary"
+            variant="soft"
+            icon="i-lucide-key-round"
+            :disabled="loading"
+            @click="openPasswordModal"
+          >
+            {{ passwordPending ? "Modificar cambio" : "Cambiar contraseña" }}
+          </UButton>
+          <UButton
+            type="button"
+            variant="outline"
+            color="neutral"
+            icon="i-lucide-x"
+            :disabled="loading"
+            @click="goBack()"
+          >
+            Cancelar
+          </UButton>
+          <UButton
+            type="submit"
+            color="primary"
+            icon="i-lucide-save"
+            :loading="loading"
+            :disabled="loading"
+          >
+            Guardar cambios
+          </UButton>
+        </div>
+      </div>
+    </form>
+
+    <UModal
+      v-model:open="passwordModalOpen"
+      title="Cambiar contraseña"
+      description="Define una nueva contraseña. Si no guardas un cambio, se mantiene la actual."
+      :ui="{ footer: 'justify-end' }"
+    >
+      <template #body>
+        <div class="space-y-4">
+          <UFormField
+            label="Nueva contraseña"
+            required
+            :error="modalErrors.password"
+          >
+            <UInput
+              v-model="draftPassword"
+              type="password"
+              placeholder="Mínimo 8 caracteres"
+              icon="i-lucide-lock"
+              :color="modalErrors.password ? 'error' : undefined"
+              class="w-full"
+              autocomplete="new-password"
+            />
+          </UFormField>
+
+          <UFormField
+            label="Confirmar contraseña"
+            required
+            :error="modalErrors.confirmPassword"
+          >
+            <UInput
+              v-model="draftConfirmPassword"
+              type="password"
+              placeholder="Repita la nueva contraseña"
+              icon="i-lucide-lock-keyhole"
+              :color="modalErrors.confirmPassword ? 'error' : undefined"
+              class="w-full"
+              autocomplete="new-password"
+            />
+          </UFormField>
+        </div>
+      </template>
+
+      <template #footer="{ close }">
         <UButton
-          type="button"
-          variant="outline"
           color="neutral"
-          icon="i-lucide-x"
-          :disabled="loading"
-          @click="goBack()"
+          variant="outline"
+          @click="close()"
         >
           Cancelar
         </UButton>
         <UButton
-          type="submit"
           color="primary"
-          icon="i-lucide-save"
-          :loading="loading"
-          :disabled="loading"
+          icon="i-lucide-check"
+          @click="confirmPasswordChange"
         >
-          Guardar cambios
+          Guardar contraseña
         </UButton>
-      </div>
-    </form>
+      </template>
+    </UModal>
   </div>
 </template>
