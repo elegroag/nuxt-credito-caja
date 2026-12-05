@@ -1,15 +1,21 @@
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between gap-3">
-      <h3 class="text-sm font-medium text-foreground">
-        Anexos registrados ({{ anexos.length }})
-      </h3>
+      <div class="min-w-0 space-y-1">
+        <h3 class="text-sm font-medium text-foreground">
+          Anexos registrados ({{ anexos.length }})
+        </h3>
+        <p class="text-sm text-muted-foreground">
+          Opcionales: puede enviar a firma sin anexos. Si los agrega, se firman junto con el PDF de la solicitud.
+        </p>
+      </div>
       <UButton
         v-if="puedeModificar"
         color="primary"
         variant="soft"
         size="sm"
         icon="i-lucide-file-plus"
+        class="shrink-0"
         @click="abrirAgregar"
       >
         Agregar anexo
@@ -17,7 +23,7 @@
     </div>
 
     <p v-if="!puedeModificar" class="text-sm text-muted-foreground">
-      La solicitud ya está en proceso de firma con KIAI.
+      Los anexos no se pueden modificar mientras exista un proceso de firma con KIAI.
     </p>
 
     <UAlert
@@ -34,8 +40,8 @@
     </div>
 
     <div v-else-if="anexos.length === 0" class="flex items-center gap-2 text-sm text-muted-foreground">
-      <UIcon name="i-lucide-info" class="w-4 h-4" />
-      No hay anexos para firma.
+      <UIcon name="i-lucide-info" class="w-4 h-4 shrink-0" />
+      Sin anexos. No es un bloqueo: el envío a firma solo requiere PDF generado y firmantes con correo.
     </div>
 
     <div v-else class="space-y-3">

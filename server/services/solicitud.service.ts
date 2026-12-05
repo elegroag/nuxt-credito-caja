@@ -127,6 +127,12 @@ const solicitudService = () => {
             created_at: true,
             updated_at: true
           }
+        },
+        pdfs_generados: {
+          select: {
+            filename: true,
+            path: true
+          }
         }
       }
     });
@@ -170,27 +176,27 @@ const solicitudService = () => {
 
     const solicitante = solicitud.solicitud_solicitante?.[0]
       ? {
-          nombres: solicitud.solicitud_solicitante[0].nombres,
-          apellidos: solicitud.solicitud_solicitante[0].apellidos,
-          tipo_documento: solicitud.solicitud_solicitante[0].tipo_documento,
-          numero_documento: solicitud.solicitud_solicitante[0].numero_documento,
-          fecha_nacimiento: solicitud.solicitud_solicitante[0].fecha_nacimiento,
-          genero: solicitud.solicitud_solicitante[0].genero,
-          estado_civil: solicitud.solicitud_solicitante[0].estado_civil,
-          nivel_educativo: solicitud.solicitud_solicitante[0].nivel_educativo,
-          profesion: solicitud.solicitud_solicitante[0].profesion,
-          email: solicitud.solicitud_solicitante[0].email,
-          telefono_fijo: solicitud.solicitud_solicitante[0].telefono_fijo,
-          telefono_movil: solicitud.solicitud_solicitante[0].telefono_movil,
-          direccion: solicitud.solicitud_solicitante[0].direccion,
-          ciudad: solicitud.solicitud_solicitante[0].ciudad,
-          departamento: solicitud.solicitud_solicitante[0].departamento,
-          tipo_persona: solicitud.solicitud_solicitante[0].tipo_persona,
-          razon_social: solicitud.solicitud_solicitante[0].razon_social,
-          nit: solicitud.solicitud_solicitante[0].nit,
-          codigo_categoria: solicitud.solicitud_solicitante[0].codigo_categoria,
-          tipo_vivienda: solicitud.solicitud_solicitante[0].tipo_vivienda
-        }
+        nombres: solicitud.solicitud_solicitante[0].nombres,
+        apellidos: solicitud.solicitud_solicitante[0].apellidos,
+        tipo_documento: solicitud.solicitud_solicitante[0].tipo_documento,
+        numero_documento: solicitud.solicitud_solicitante[0].numero_documento,
+        fecha_nacimiento: solicitud.solicitud_solicitante[0].fecha_nacimiento,
+        genero: solicitud.solicitud_solicitante[0].genero,
+        estado_civil: solicitud.solicitud_solicitante[0].estado_civil,
+        nivel_educativo: solicitud.solicitud_solicitante[0].nivel_educativo,
+        profesion: solicitud.solicitud_solicitante[0].profesion,
+        email: solicitud.solicitud_solicitante[0].email,
+        telefono_fijo: solicitud.solicitud_solicitante[0].telefono_fijo,
+        telefono_movil: solicitud.solicitud_solicitante[0].telefono_movil,
+        direccion: solicitud.solicitud_solicitante[0].direccion,
+        ciudad: solicitud.solicitud_solicitante[0].ciudad,
+        departamento: solicitud.solicitud_solicitante[0].departamento,
+        tipo_persona: solicitud.solicitud_solicitante[0].tipo_persona,
+        razon_social: solicitud.solicitud_solicitante[0].razon_social,
+        nit: solicitud.solicitud_solicitante[0].nit,
+        codigo_categoria: solicitud.solicitud_solicitante[0].codigo_categoria,
+        tipo_vivienda: solicitud.solicitud_solicitante[0].tipo_vivienda
+      }
       : null;
 
     const documentos =
@@ -220,7 +226,14 @@ const solicitudService = () => {
       user: solicitud.users,
       solicitante,
       payload,
-      documentos
+      documentos,
+      tiene_pdf: Boolean(solicitud.pdfs_generados),
+      pdfs_generados: solicitud.pdfs_generados
+        ? {
+          filename: solicitud.pdfs_generados.filename,
+          path: solicitud.pdfs_generados.path
+        }
+        : null
     };
   };
 

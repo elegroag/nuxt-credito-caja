@@ -142,6 +142,15 @@
           </div>
         </UPageCard>
 
+        <UAlert
+          v-if="!tienePdf"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-file-warning"
+          title="Sin PDF generado"
+          description="Esta solicitud no tiene un registro en pdfs_generados. El envío a KIAI fallará hasta generar el PDF de la solicitud."
+        />
+
         <!-- Anexos para firma -->
         <UPageCard>
           <template #header>
@@ -149,7 +158,10 @@
               <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                 <UIcon name="i-lucide-paperclip" class="w-5 h-5 text-primary" />
               </div>
-              <h2 class="text-xl font-bold text-foreground">Anexos para firma</h2>
+              <div>
+                <h2 class="text-xl font-bold text-foreground">Anexos para firma</h2>
+                <p class="text-sm text-muted-foreground font-normal">Opcionales</p>
+              </div>
             </div>
           </template>
 
@@ -176,6 +188,7 @@
             :puede-agregar="puedeAgregarFirmantes"
             :puede-modificar="puedeAgregarFirmantes"
             :puede-enviar="puedeEnviarFirma"
+            :tiene-pdf="tienePdf"
             @iniciar-firmado="cargarProceso"
           />
         </UPageCard>
@@ -268,6 +281,7 @@ import {
   getEstadoFirmaLabel
 } from "~/lib/estados_firma_kiai";
 import type { FirmanteDb } from "~~/shared/types/documento";
+import type { SolicitudCredito } from "~~/shared/types/solicitud-credito";
 
 interface ProcesoFirma {
   transaccion_id: string;
@@ -294,10 +308,11 @@ const { getJson, postJson } = useApi();
 const { ready } = useSession();
 
 // Estado
-const solicitud = ref<SolicitudCredito | null>(null);
+const solicitud = ref<(SolicitudCredito & { tiene_pdf?: boolean }) | null>(null);
 const firmantes = ref<FirmanteDb[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
+const tienePdf = computed(() => Boolean(solicitud.value?.tiene_pdf));
 
 // Obtener ID de la solicitud desde los parámetros
 const solicitudId = computed(() => route.params.id as string);
@@ -311,7 +326,7 @@ const cargarSolicitud = async () => {
     await ready;
     const response = await getJson<{
       success: boolean;
-      data: SolicitudCredito;
+      data: SolicitudCredito & { tiene_pdf?: boolean };
     }>(`/api/admin/solicitudes/${solicitudId.value}`, { auth: true });
 
     if (response.success) {

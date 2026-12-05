@@ -135,6 +135,18 @@ export const modulesSeed: ModuleSeed[] = [
     permissionKeys: ["reportes.view"]
   },
   {
+    key: "admin.ayuda",
+    title: "Manual de uso",
+    href: "/admin/ayuda",
+    icon: "i-lucide-book-open",
+    abbr: "MA",
+    section: "Administración",
+    ordering: 35,
+    description: "Guía operativa para administrador y asesor",
+    permissionKeys: ["solicitudes.view"],
+    requiredRoles: ["administrator", "adviser"]
+  },
+  {
     key: "admin.users",
     title: "Usuarios",
     href: "/admin/users",
@@ -225,6 +237,7 @@ export const routePermissionsSeed: Array<{ path_prefix: string, permissionKey: s
   { path_prefix: "/api/admin/firmas", permissionKey: "firmas.view", ordering: 21 },
   { path_prefix: "/admin/solicitudes", permissionKey: "solicitudes.view", ordering: 30 },
   { path_prefix: "/api/admin/solicitudes", permissionKey: "solicitudes.view", ordering: 31 },
+  { path_prefix: "/admin/ayuda", permissionKey: "solicitudes.view", ordering: 32 },
   { path_prefix: "/admin/convenios", permissionKey: "convenios.view", ordering: 40 },
   { path_prefix: "/api/admin/convenios", permissionKey: "convenios.view", ordering: 41 },
   { path_prefix: "/admin/reportes", permissionKey: "reportes.view", ordering: 50 },

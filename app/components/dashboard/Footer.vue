@@ -19,12 +19,20 @@
         >
           Privacidad
         </a>
-        <a
-          href="/help"
+        <NuxtLink
+          v-if="isAdminOrAdviser"
+          to="/admin/ayuda"
+          class="hover:text-foreground transition-colors"
+        >
+          Manual
+        </NuxtLink>
+        <NuxtLink
+          v-else
+          to="/help"
           class="hover:text-foreground transition-colors"
         >
           Ayuda
-        </a>
+        </NuxtLink>
       </div>
     </div>
   </footer>
@@ -32,4 +40,6 @@
 
 <script setup lang="ts">
 const currentYear = computed(() => new Date().getFullYear());
+const { isAdministrator, isAdviser } = usePermissions();
+const isAdminOrAdviser = computed(() => isAdministrator.value || isAdviser.value);
 </script>

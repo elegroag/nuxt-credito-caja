@@ -44,6 +44,7 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   "/admin/firmas": ["administrator", "adviser"],
   "/admin/convenios": ["administrator", "adviser"],
   "/admin/solicitudes": ["administrator", "adviser"],
+  "/admin/ayuda": ["administrator", "adviser"],
   "/admin/reportes": ["administrator"],
   "/admin/configuraciones": ["administrator"],
   "/admin/contenido": ["administrator"],

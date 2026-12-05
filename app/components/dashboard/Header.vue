@@ -93,6 +93,19 @@
             <span class="font-medium">Mi Perfil</span>
           </NuxtLink>
 
+          <NuxtLink
+            v-if="isAdminOrAdviser"
+            to="/admin/ayuda"
+            class="relative flex w-full cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground group"
+            @click="userMenuOpen = false"
+          >
+            <UIcon
+              name="i-lucide-book-open"
+              class="mr-2 h-4 w-4 text-muted-foreground group-hover:text-accent-foreground"
+            />
+            <span class="font-medium">Manual de uso</span>
+          </NuxtLink>
+
           <div class="h-px bg-border/60 mx-1 my-1" />
 
           <button
@@ -121,6 +134,8 @@ import { useDashboardLayout } from "~/composables/layout/useDashboardLayout";
 
 const { session, sidebarOpen, sidebarCollapsed, userMenuOpen, sectionTitle, logout, _abbr } =
   useDashboardLayout();
+const { isAdministrator, isAdviser } = usePermissions();
+const isAdminOrAdviser = computed(() => isAdministrator.value || isAdviser.value);
 
 const mobileMenuItems = computed<NavigationMenuItem[]>(() => [
   {
@@ -128,6 +143,15 @@ const mobileMenuItems = computed<NavigationMenuItem[]>(() => [
     to: "/dash/perfil",
     icon: "i-lucide-user"
   },
+  ...(isAdminOrAdviser.value
+    ? [
+        {
+          label: "Manual de uso",
+          to: "/admin/ayuda",
+          icon: "i-lucide-book-open"
+        }
+      ]
+    : []),
   {
     label: "Notificaciones",
     to: "/dash/notify",

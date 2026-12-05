@@ -129,7 +129,7 @@ const codeudorService = () => {
       const rolesActuales = Array.isArray(byDoc.roles) ? byDoc.roles.map(String) : [];
       const rolesChanged
         = roles.length !== rolesActuales.length
-          || roles.some((r) => !rolesActuales.includes(r));
+        || roles.some((r) => !rolesActuales.includes(r));
 
       if (!rolesChanged) {
         return { user: byDoc, created: false };
@@ -152,17 +152,17 @@ const codeudorService = () => {
       // Mismo documento: reutilizar (solo rol), sin pisar perfil
       const mismoDocumento
         = String(byEmail.numero_documento || "") === String(input.numero_documento)
-          && (
-            !byEmail.tipo_documento
-            || String(byEmail.tipo_documento) === String(input.tipo_documento)
-          );
+        && (
+          !byEmail.tipo_documento
+          || String(byEmail.tipo_documento) === String(input.tipo_documento)
+        );
 
       if (mismoDocumento) {
         const roles = ensureRole(byEmail.roles, CODEUDOR_ROLE);
         const rolesActuales = Array.isArray(byEmail.roles) ? byEmail.roles.map(String) : [];
         const rolesChanged
           = roles.length !== rolesActuales.length
-            || roles.some((r) => !rolesActuales.includes(r));
+          || roles.some((r) => !rolesActuales.includes(r));
 
         if (!rolesChanged) {
           return { user: byEmail, created: false };
@@ -475,7 +475,11 @@ const codeudorService = () => {
       };
     });
 
-    const valor_total = items.reduce((acc, i) => acc + i.valor_solicitud, 0);
+    // Las rechazadas se listan y cuentan, pero no suman al valor total de responsabilidad
+    const valor_total = items.reduce(
+      (acc, i) => (i.estado === "RECHAZADA" ? acc : acc + i.valor_solicitud),
+      0
+    );
 
     return serialize({
       total: items.length,

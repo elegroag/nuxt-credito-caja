@@ -17,6 +17,11 @@ const items = computed<NavigationMenuItem[]>(() => [
   {
     label: "Contacto",
     to: "/contact"
+  },
+  {
+    label: "Ayuda",
+    to: "/help",
+    active: route.path.startsWith("/help")
   }
 ]);
 

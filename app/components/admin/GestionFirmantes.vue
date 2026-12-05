@@ -134,12 +134,19 @@
   </div>
 
   <!-- Botón de Envío para Firma -->
-  <div class="border-t mt-6 pt-6">
+  <div class="border-t mt-6 pt-6 space-y-2">
+    <UAlert
+      v-if="motivoBloqueoEnvio"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-triangle-alert"
+      :title="motivoBloqueoEnvio"
+    />
     <UButton
       type="button"
       color="primary"
       size="lg"
-      :disabled="loadingFirmado || firmantes.length === 0 || !puedeEnviar"
+      :disabled="envioDeshabilitado"
       class="w-full md:w-auto"
       @click="handleIniciarFirmado"
     >
@@ -147,11 +154,8 @@
       <UIcon v-else name="i-lucide-send" class="w-4 h-4 mr-2" />
       {{ loadingFirmado ? "Enviando..." : "Enviar para Firma Digital" }}
     </UButton>
-    <p v-if="!puedeEnviar" class="text-sm text-muted-foreground mt-2">
-      La solicitud ya está en proceso de firma con KIAI.
-    </p>
-    <p v-else class="text-sm text-muted-foreground mt-2">
-      Se enviará el documento a todos los firmantes registrados para su firma digital.
+    <p v-if="!envioDeshabilitado" class="text-sm text-muted-foreground">
+      Se enviará el PDF de la solicitud a todos los firmantes. Los anexos son opcionales.
     </p>
   </div>
 
@@ -406,7 +410,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "#imports";
+import { computed, ref, watch } from "#imports";
 import { navigateTo } from "#app";
 import { useApi } from "~/composables/useApi";
 import { useSession } from "~/composables/useSession";
@@ -424,6 +428,8 @@ interface Props {
   puedeEnviar?: boolean;
   // false cuando un proceso KIAI impide editar o eliminar firmantes
   puedeModificar?: boolean;
+  // false cuando no hay fila en pdfs_generados
+  tienePdf?: boolean;
 }
 
 const emit = defineEmits<{
@@ -432,7 +438,12 @@ const emit = defineEmits<{
   "iniciar-firmado": [];
 }>();
 
-const props = withDefaults(defineProps<Props>(), { puedeAgregar: true, puedeEnviar: true, puedeModificar: true });
+const props = withDefaults(defineProps<Props>(), {
+  puedeAgregar: true,
+  puedeEnviar: true,
+  puedeModificar: true,
+  tienePdf: true
+});
 const solicitudId = props.solicitudId;
 
 const { postJson, putJson, deleteJson } = useApi();
@@ -462,6 +473,30 @@ watch(
 );
 
 const loadingFirmado = ref(false);
+
+const firmantesSinEmail = computed(
+  () => firmantes.value.filter((f) => !f.email?.trim()).length
+);
+
+const motivoBloqueoEnvio = computed((): string | null => {
+  if (!props.puedeEnviar) {
+    return "No se puede enviar: la solicitud ya tiene un proceso de firma KIAI abierto o completado.";
+  }
+  if (firmantes.value.length === 0) {
+    return "No se puede enviar: agregue al menos un firmante.";
+  }
+  if (firmantesSinEmail.value > 0) {
+    return `No se puede enviar: ${firmantesSinEmail.value} firmante(s) sin correo electrónico.`;
+  }
+  if (!props.tienePdf) {
+    return "No se puede enviar: la solicitud no tiene PDF generado. Genere el PDF antes de iniciar la firma.";
+  }
+  return null;
+});
+
+const envioDeshabilitado = computed(
+  () => loadingFirmado.value || !!motivoBloqueoEnvio.value
+);
 const agregarFirmanteModalOpen = ref(false);
 const nuevoFirmante = ref<NuevoFirmante>({
   tipo: "1",
