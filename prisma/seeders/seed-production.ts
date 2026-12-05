@@ -17,6 +17,7 @@ import { permissions, rolePermissionMap } from "./permissions.seed";
 import { roles } from "./roles.seed";
 import { tipoDocumentos } from "./tipo-documentos.seed";
 import { productionUsers } from "./users-production.seed";
+import { seedApiProveedores } from "./api-proveedores.seed";
 import { ensureKnownSchemaColumns } from "./ensure-schema-columns";
 
 function resolvePassword(isAdmin?: boolean): string {
@@ -52,6 +53,10 @@ async function main() {
   await seedTipoDocumentos();
   await seedEmpresasConvenio();
   await seedConfigurations();
+  const apiCatalogo = await seedApiProveedores(prisma);
+  console.log(
+    `✅ APIs externas seeded (${apiCatalogo.proveedores} proveedores, ${apiCatalogo.endpoints} endpoints)`
+  );
   const cmsCount = await seedCmsContenido(prisma);
   console.log(`✅ CMS dinámico (${cmsCount} campos) seeded`);
   await seedProductionUsers();
@@ -157,6 +162,10 @@ async function seedRoles() {
         updated_at: new Date().toISOString()
       }
     });
+  } else if (legacyCodeudor && modernCodeudor) {
+    console.log(
+      "⏭️  Rol legacy 'codeudor' omitido: 'user_codeudor' ya está registrado"
+    );
   }
 
   for (const role of roles) {

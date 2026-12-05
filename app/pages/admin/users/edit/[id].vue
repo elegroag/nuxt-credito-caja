@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { useEditUser } from "~/composables/admin/useEditUser";
 import { useApi } from "~/composables/useApi";
+import { getTiposDocumentoOptions } from "~/lib/tipos_documento";
 
 definePageMeta({
   layout: "dashboard",
@@ -44,12 +45,7 @@ const opcionesEstado = [
   { label: "Inactivo", value: true }
 ];
 
-const opcionesTipoDoc = [
-  { label: "Cédula de Ciudadanía", value: "CC" },
-  { label: "Cédula de Extranjería", value: "CE" },
-  { label: "Tarjeta de Identidad", value: "TI" },
-  { label: "Pasaporte", value: "PA" }
-];
+const opcionesTipoDoc = getTiposDocumentoOptions();
 </script>
 
 <template>
@@ -248,11 +244,13 @@ const opcionesTipoDoc = [
           </UFormField>
 
           <UFormField label="Tipo de Documento">
-            <USelect
+            <USelectMenu
               v-model="form.tipo_documento"
               :items="opcionesTipoDoc"
               value-key="value"
               label-key="label"
+              :search-input="false"
+              placeholder="Selecciona el tipo"
               class="w-full"
             />
           </UFormField>

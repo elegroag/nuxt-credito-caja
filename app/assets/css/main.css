@@ -52,14 +52,14 @@
   --chart-4: oklch(0.65 0.1 165);
   --chart-5: oklch(0.75 0.08 145);
   --radius: 0.75rem;
-  --sidebar: oklch(0.72 0.08 185);
+  --sidebar: oklch(0.56 0.09 185);
   --sidebar-foreground: oklch(1 0 0);
-  --sidebar-primary: oklch(0.7 0.12 135);
+  --sidebar-primary: oklch(0.62 0.12 135);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.65 0.1 185);
+  --sidebar-accent: oklch(0.50 0.10 185);
   --sidebar-accent-foreground: oklch(1 0 0);
-  --sidebar-border: oklch(0.68 0.09 185);
-  --sidebar-ring: oklch(0.7 0.12 135);
+  --sidebar-border: oklch(0.52 0.09 185);
+  --sidebar-ring: oklch(0.62 0.12 135);
 
   --gradient-primary: linear-gradient(90deg, var(--primary), var(--secondary));
   --gradient-inverso: linear-gradient(90deg, var(--secondary), var(--primary));

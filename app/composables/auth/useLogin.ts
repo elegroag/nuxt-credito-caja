@@ -4,6 +4,12 @@ import { useRoute } from "vue-router";
 import { useApi } from "~/composables/useApi";
 import { useSession } from "~/composables/useSession";
 import { clearDashboardMenu } from "~/composables/layout/useDashboardLayout";
+import { getDefaultTipoDocumento } from "~/lib/tipos_documento";
+import type { CaptchaDTO } from "~~/shared/types/captcha";
+
+export type LoginMode = "username" | "documento";
+
+const CAPTCHA_REFRESH_MS = 3 * 60_000;
 
 interface LoginResponseData {
   access_token?: string
@@ -28,26 +34,87 @@ interface LoginResponseData {
 
 export function useLogin() {
   const route = useRoute();
-  const { postJson } = useApi();
+  const { getJson, postJson } = useApi();
   const { isAuthenticated, setSession } = useSession();
 
+  const loginMode = ref<LoginMode>("username");
   const username = ref("");
+  const tipoDocumento = ref(getDefaultTipoDocumento());
+  const numeroDocumento = ref("");
   const password = ref("");
+  const captcha = ref<CaptchaDTO | null>(null);
+  const captchaTexto = ref("");
+  const cargandoCaptcha = ref(false);
   const loading = ref(false);
   const errorMsg = ref("");
+  let renovacionCaptcha: ReturnType<typeof setInterval> | undefined;
+
+  const setLoginMode = (mode: LoginMode): void => {
+    loginMode.value = mode;
+    errorMsg.value = "";
+  };
+
+  const programarRenovacionCaptcha = (): void => {
+    clearInterval(renovacionCaptcha);
+    renovacionCaptcha = setInterval(() => {
+      void cargarCaptcha();
+    }, CAPTCHA_REFRESH_MS);
+  };
+
+  const cargarCaptcha = async (): Promise<void> => {
+    if (cargandoCaptcha.value) return;
+    cargandoCaptcha.value = true;
+    captchaTexto.value = "";
+    try {
+      const res = await getJson<{
+        success: boolean
+        data?: CaptchaDTO
+      }>("/api/auth/captcha");
+      captcha.value = res.success && res.data ? res.data : null;
+    } catch {
+      captcha.value = null;
+    } finally {
+      cargandoCaptcha.value = false;
+      programarRenovacionCaptcha();
+    }
+  };
+
+  const disposeCaptcha = (): void => {
+    clearInterval(renovacionCaptcha);
+  };
 
   const login = async () => {
     loading.value = true;
     errorMsg.value = "";
 
     try {
+      if (!captcha.value || !captchaTexto.value.trim()) {
+        errorMsg.value = "Escriba el código de la imagen";
+        return false;
+      }
+
+      const basePayload = {
+        password: password.value,
+        captchaId: captcha.value.id,
+        captcha: captchaTexto.value.trim()
+      };
+
+      const payload
+        = loginMode.value === "documento"
+          ? {
+            ...basePayload,
+            tipo_documento: tipoDocumento.value,
+            numero_documento: numeroDocumento.value.trim()
+          }
+          : {
+            ...basePayload,
+            username: username.value.trim()
+          };
+
       const response = await postJson<{
         success: boolean
         data?: unknown
-      }>("/api/auth/login", {
-        username: username.value,
-        password: password.value
-      });
+      }>("/api/auth/login", payload);
       const data = response.data as LoginResponseData | undefined;
 
       const accessToken = String(data?.access_token || "");
@@ -88,36 +155,36 @@ export function useLogin() {
               ? trabajadorData.email
               : "",
           empresa:
-          typeof trabajadorData.empresa === "object" && trabajadorData.empresa !== null
-          ? {
-          ciudad_codigo:
-          typeof (trabajadorData.empresa as { ciudad_codigo?: unknown }).ciudad_codigo === "string"
-          ? (trabajadorData.empresa as { ciudad_codigo: string }).ciudad_codigo
-          : "",
-          direccion:
-          typeof (trabajadorData.empresa as { direccion?: unknown }).direccion === "string"
-          ? (trabajadorData.empresa as { direccion: string }).direccion
-          : "",
-          nit:
-          typeof (trabajadorData.empresa as { nit?: unknown }).nit === "string"
-          ? (trabajadorData.empresa as { nit: string }).nit
-          : "",
-          razon_social:
-          typeof (trabajadorData.empresa as { razon_social?: unknown }).razon_social === "string"
-          ? (trabajadorData.empresa as { razon_social: string }).razon_social
-          : "",
-          telefono:
-          typeof (trabajadorData.empresa as { telefono?: unknown }).telefono === "string"
-          ? (trabajadorData.empresa as { telefono: string }).telefono
-          : ""
-          }
-          : {
-          ciudad_codigo: "",
-          direccion: "",
-          nit: "",
-          razon_social: "",
-          telefono: ""
-          },
+            typeof trabajadorData.empresa === "object" && trabajadorData.empresa !== null
+              ? {
+                ciudad_codigo:
+                  typeof (trabajadorData.empresa as { ciudad_codigo?: unknown }).ciudad_codigo === "string"
+                    ? (trabajadorData.empresa as { ciudad_codigo: string }).ciudad_codigo
+                    : "",
+                direccion:
+                  typeof (trabajadorData.empresa as { direccion?: unknown }).direccion === "string"
+                    ? (trabajadorData.empresa as { direccion: string }).direccion
+                    : "",
+                nit:
+                  typeof (trabajadorData.empresa as { nit?: unknown }).nit === "string"
+                    ? (trabajadorData.empresa as { nit: string }).nit
+                    : "",
+                razon_social:
+                  typeof (trabajadorData.empresa as { razon_social?: unknown }).razon_social === "string"
+                    ? (trabajadorData.empresa as { razon_social: string }).razon_social
+                    : "",
+                telefono:
+                  typeof (trabajadorData.empresa as { telefono?: unknown }).telefono === "string"
+                    ? (trabajadorData.empresa as { telefono: string }).telefono
+                    : ""
+              }
+              : {
+                ciudad_codigo: "",
+                direccion: "",
+                nit: "",
+                razon_social: "",
+                telefono: ""
+              },
           estado:
             typeof trabajadorData.estado === "string"
               ? trabajadorData.estado
@@ -235,6 +302,7 @@ export function useLogin() {
 
       errorMsg.value
         = err?.data?.error || err?.message || "No fue posible iniciar sesión";
+      await cargarCaptcha();
       return false;
     } finally {
       loading.value = false;
@@ -255,8 +323,17 @@ export function useLogin() {
   };
 
   return {
+    loginMode,
+    setLoginMode,
     username,
+    tipoDocumento,
+    numeroDocumento,
     password,
+    captcha,
+    captchaTexto,
+    cargandoCaptcha,
+    cargarCaptcha,
+    disposeCaptcha,
     loading,
     errorMsg,
     login,

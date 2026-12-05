@@ -16,13 +16,31 @@
 
     <nav class="flex-1 overflow-y-auto px-3 py-4">
       <template v-for="(group, sectionName) in groupedNavItems" :key="sectionName">
+        <button
+          v-if="isSectionCollapsible(sectionName) && !sidebarCollapsed && group.length > 0"
+          type="button"
+          class="mb-2 mt-2 flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+          :aria-expanded="isSectionOpen(sectionName, group)"
+          @click="toggleSection(sectionName, group)"
+        >
+          <span>{{ sectionName }}</span>
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="h-3.5 w-3.5 shrink-0 transition-transform duration-200"
+            :class="{ '-rotate-90': !isSectionOpen(sectionName, group) }"
+          />
+        </button>
         <div
-          v-show="!sidebarCollapsed && group.length > 0"
+          v-else-if="!sidebarCollapsed && group.length > 0"
           class="mb-2 mt-2 px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60"
         >
           {{ sectionName }}
         </div>
-        <div class="space-y-1">
+
+        <div
+          v-show="sidebarCollapsed || isSectionOpen(sectionName, group)"
+          class="space-y-1"
+        >
           <NuxtLink
             v-for="item in group"
             :key="item.to"
@@ -91,13 +109,31 @@
 
     <nav class="overflow-y-auto px-3 py-4">
       <template v-for="(group, sectionName) in groupedNavItems" :key="sectionName">
+        <button
+          v-if="isSectionCollapsible(sectionName) && group.length > 0"
+          type="button"
+          class="mb-2 mt-2 flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+          :aria-expanded="isSectionOpen(sectionName, group)"
+          @click="toggleSection(sectionName, group)"
+        >
+          <span>{{ sectionName }}</span>
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="h-3.5 w-3.5 shrink-0 transition-transform duration-200"
+            :class="{ '-rotate-90': !isSectionOpen(sectionName, group) }"
+          />
+        </button>
         <div
-          v-show="group.length > 0"
+          v-else-if="group.length > 0"
           class="mb-2 mt-2 px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60"
         >
           {{ sectionName }}
         </div>
-        <div class="space-y-1">
+
+        <div
+          v-show="isSectionOpen(sectionName, group)"
+          class="space-y-1"
+        >
           <NuxtLink
             v-for="item in group"
             :key="item.to"
@@ -118,17 +154,48 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { X } from "@lucide/vue";
 import { cn } from "@/lib/utils";
+import type { NavItem } from "#shared/types/layout";
 
 import { useDashboardLayout } from "~/composables/layout/useDashboardLayout";
 import { usePermissions } from "~/composables/usePermissions";
+
+const COLLAPSIBLE_SECTIONS = new Set(["ADMINISTRACIÓN", "PARAMETRIZACIÓN"]);
 
 const { session, sidebarOpen, sidebarCollapsed, groupedNavItems, isActive, _abbr } =
   useDashboardLayout();
 
 const { getPrimaryRoleDisplay } = usePermissions();
+
+/** true = sección expandida (solo colapsables). Por defecto collapsed. */
+const expandedSections = ref<Record<string, boolean>>({});
+
+const isSectionCollapsible = (sectionName: string | number): boolean => {
+  return COLLAPSIBLE_SECTIONS.has(String(sectionName));
+};
+
+const sectionHasActiveItem = (group: NavItem[]): boolean => {
+  return group.some(item => isActive(item.to));
+};
+
+const isSectionOpen = (sectionName: string | number, group: NavItem[]): boolean => {
+  const name = String(sectionName);
+  if (!isSectionCollapsible(name)) return true;
+  if (sectionHasActiveItem(group)) return true;
+  return expandedSections.value[name] === true;
+};
+
+const toggleSection = (sectionName: string | number, group: NavItem[]): void => {
+  const name = String(sectionName);
+  if (!isSectionCollapsible(name)) return;
+  if (sectionHasActiveItem(group)) {
+    expandedSections.value[name] = true;
+    return;
+  }
+  expandedSections.value[name] = !expandedSections.value[name];
+};
 
 const sidebarDesktopClasses = computed(() => {
   const baseClasses =

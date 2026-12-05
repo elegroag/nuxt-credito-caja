@@ -11,6 +11,7 @@ import { canAccessPathWithRules as evaluatePathAccess } from "~~/shared/utils/rb
 export const AUTH_EXCLUDED_PAGES = [
   "/login",
   "/register",
+  "/recuperar",
   "/forgot-password",
   "/reset-password",
   "/verify"

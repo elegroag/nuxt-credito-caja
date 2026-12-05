@@ -32,8 +32,12 @@ export interface UserSession {
 }
 
 export interface LoginCredentials {
-  username: string
   password: string
+  /** Login por nombre de usuario (modo por defecto). */
+  username?: string
+  /** Login por documento (modo alternativo). */
+  tipo_documento?: string
+  numero_documento?: string
 }
 
 export interface RegisterPayload {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useCreateUser } from "~/composables/admin/useCreateUser";
 import { useApi } from "~/composables/useApi";
+import { getTiposDocumentoOptions } from "~/lib/tipos_documento";
 
 definePageMeta({
   layout: "dashboard",
@@ -12,6 +13,44 @@ const { loading, errors, form, handleSubmit, goBack } = useCreateUser();
 const api = useApi();
 
 const opcionesRoles = ref<{ label: string, value: string }[]>([]);
+
+const passwordModalOpen = ref(false);
+const draftPassword = ref("");
+const draftConfirmPassword = ref("");
+const modalErrors = ref<Record<string, string>>({});
+
+const passwordAssigned = computed(
+  () => form.password.length >= 8 && form.password === form.confirmPassword
+);
+
+const openPasswordModal = (): void => {
+  draftPassword.value = form.password;
+  draftConfirmPassword.value = form.confirmPassword;
+  modalErrors.value = {};
+  passwordModalOpen.value = true;
+};
+
+const confirmPasswordAssignment = (): void => {
+  modalErrors.value = {};
+
+  if (!draftPassword.value) {
+    modalErrors.value.password = "La contraseña es requerida";
+  } else if (draftPassword.value.length < 8) {
+    modalErrors.value.password = "La contraseña debe tener al menos 8 caracteres";
+  }
+
+  if (!draftConfirmPassword.value) {
+    modalErrors.value.confirmPassword = "La confirmación de contraseña es requerida";
+  } else if (draftPassword.value !== draftConfirmPassword.value) {
+    modalErrors.value.confirmPassword = "Las contraseñas no coinciden";
+  }
+
+  if (Object.keys(modalErrors.value).length > 0) return;
+
+  form.password = draftPassword.value;
+  form.confirmPassword = draftConfirmPassword.value;
+  passwordModalOpen.value = false;
+};
 
 onMounted(async () => {
   try {
@@ -35,12 +74,7 @@ const opcionesEstado = [
   { label: "Inactivo", value: true }
 ];
 
-const opcionesTipoDoc = [
-  { label: "Cédula de Ciudadanía", value: "CC" },
-  { label: "Cédula de Extranjería", value: "CE" },
-  { label: "Tarjeta de Identidad", value: "TI" },
-  { label: "Pasaporte", value: "PA" }
-];
+const opcionesTipoDoc = getTiposDocumentoOptions();
 </script>
 
 <template>
@@ -114,36 +148,6 @@ const opcionesTipoDoc = [
           </UFormField>
 
           <UFormField
-            label="Contraseña"
-            required
-            :error="errors.password"
-          >
-            <UInput
-              v-model="form.password"
-              type="password"
-              placeholder="Mínimo 8 caracteres"
-              icon="i-lucide-lock"
-              :color="errors.password ? 'error' : undefined"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
-            label="Confirmar Contraseña"
-            required
-            :error="errors.confirmPassword"
-          >
-            <UInput
-              v-model="form.confirmPassword"
-              type="password"
-              placeholder="Repita la contraseña"
-              icon="i-lucide-lock-keyhole"
-              :color="errors.confirmPassword ? 'error' : undefined"
-              class="w-full"
-            />
-          </UFormField>
-
-          <UFormField
             label="Roles"
             required
             :error="errors.roles"
@@ -206,11 +210,13 @@ const opcionesTipoDoc = [
           </UFormField>
 
           <UFormField label="Tipo de Documento">
-            <USelect
+            <USelectMenu
               v-model="form.tipo_documento"
               :items="opcionesTipoDoc"
               value-key="value"
               label-key="label"
+              :search-input="false"
+              placeholder="Selecciona el tipo"
               class="w-full"
             />
           </UFormField>
@@ -245,27 +251,115 @@ const opcionesTipoDoc = [
         </div>
       </UPageCard>
 
-      <div class="flex justify-end gap-3">
+      <div class="space-y-2">
+        <p
+          v-if="errors.password || errors.confirmPassword"
+          class="text-right text-sm text-error"
+        >
+          {{ errors.password || errors.confirmPassword }}
+        </p>
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <span
+            v-if="passwordAssigned"
+            class="inline-flex items-center gap-1.5 text-sm text-success"
+          >
+            <UIcon
+              name="i-lucide-check-circle"
+              class="h-4 w-4"
+            />
+            Contraseña asignada
+          </span>
+          <UButton
+            type="button"
+            color="primary"
+            variant="soft"
+            icon="i-lucide-key-round"
+            :disabled="loading"
+            @click="openPasswordModal"
+          >
+            {{ passwordAssigned ? "Cambiar contraseña" : "Asignar contraseña" }}
+          </UButton>
+          <UButton
+            type="button"
+            variant="outline"
+            color="neutral"
+            icon="i-lucide-x"
+            :disabled="loading"
+            @click="goBack()"
+          >
+            Cancelar
+          </UButton>
+          <UButton
+            type="submit"
+            color="primary"
+            icon="i-lucide-user-plus"
+            :loading="loading"
+            :disabled="loading"
+          >
+            Crear Usuario
+          </UButton>
+        </div>
+      </div>
+    </form>
+
+    <UModal
+      v-model:open="passwordModalOpen"
+      title="Asignar contraseña"
+      description="Define la contraseña de acceso del nuevo usuario."
+      :ui="{ footer: 'justify-end' }"
+    >
+      <template #body>
+        <div class="space-y-4">
+          <UFormField
+            label="Contraseña"
+            required
+            :error="modalErrors.password"
+          >
+            <UInput
+              v-model="draftPassword"
+              type="password"
+              placeholder="Mínimo 8 caracteres"
+              icon="i-lucide-lock"
+              :color="modalErrors.password ? 'error' : undefined"
+              class="w-full"
+              autocomplete="new-password"
+            />
+          </UFormField>
+
+          <UFormField
+            label="Confirmar contraseña"
+            required
+            :error="modalErrors.confirmPassword"
+          >
+            <UInput
+              v-model="draftConfirmPassword"
+              type="password"
+              placeholder="Repita la contraseña"
+              icon="i-lucide-lock-keyhole"
+              :color="modalErrors.confirmPassword ? 'error' : undefined"
+              class="w-full"
+              autocomplete="new-password"
+            />
+          </UFormField>
+        </div>
+      </template>
+
+      <template #footer="{ close }">
         <UButton
-          type="button"
-          variant="outline"
           color="neutral"
-          icon="i-lucide-x"
-          :disabled="loading"
-          @click="goBack()"
+          variant="outline"
+          @click="close()"
         >
           Cancelar
         </UButton>
         <UButton
-          type="submit"
           color="primary"
-          icon="i-lucide-user-plus"
-          :loading="loading"
-          :disabled="loading"
+          icon="i-lucide-check"
+          @click="confirmPasswordAssignment"
         >
-          Crear Usuario
+          Guardar contraseña
         </UButton>
-      </div>
-    </form>
+      </template>
+    </UModal>
   </div>
 </template>

@@ -203,6 +203,17 @@ export const modulesSeed: ModuleSeed[] = [
     section: "Parametrización",
     ordering: 30,
     permissionKeys: ["carrusel.view"]
+  },
+  {
+    key: "admin.api-proveedores",
+    title: "Api Proveedores",
+    href: "/admin/api-proveedores",
+    icon: "i-lucide-cable",
+    abbr: "AP",
+    section: "Parametrización",
+    ordering: 40,
+    description: "Catálogo de APIs externas y sus endpoints",
+    permissionKeys: ["api_proveedores.view"]
   }
 ];
 
@@ -231,6 +242,8 @@ export const routePermissionsSeed: Array<{ path_prefix: string, permissionKey: s
   { path_prefix: "/api/admin/cms", permissionKey: "cms.view", ordering: 71 },
   { path_prefix: "/admin/carrusel", permissionKey: "carrusel.view", ordering: 80 },
   { path_prefix: "/api/admin/carrusel", permissionKey: "carrusel.view", ordering: 81 },
+  { path_prefix: "/admin/api-proveedores", permissionKey: "api_proveedores.view", ordering: 82 },
+  { path_prefix: "/api/admin/api-proveedores", permissionKey: "api_proveedores.view", ordering: 83 },
   { path_prefix: "/admin", permissionKey: "system.admin", ordering: 100 },
   { path_prefix: "/api/admin", permissionKey: "system.admin", ordering: 101 }
 ];

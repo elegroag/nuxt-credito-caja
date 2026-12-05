@@ -62,15 +62,29 @@ const authService = () => {
   const validateCredentials = async (
     credentials: LoginCredentials
   ): Promise<{ user: UserWithPassword | null, isValid: boolean }> => {
-    const prismaUser = await userSrv.findByUsername(credentials.username);
+    const username = credentials.username?.trim();
+    const tipoDocumento = credentials.tipo_documento?.trim();
+    const numeroDocumento = credentials.numero_documento?.trim();
+
+    const prismaUser = username
+      ? await userSrv.findByUsername(username)
+      : tipoDocumento && numeroDocumento
+        ? await userSrv.findByDocumento(tipoDocumento, numeroDocumento)
+        : null;
 
     if (!prismaUser) {
       return { user: null, isValid: false };
     }
 
+    const passwordHash
+      = typeof prismaUser.password_hash === "string" ? prismaUser.password_hash : "";
+    if (!passwordHash) {
+      return { user: null, isValid: false };
+    }
+
     const isPasswordValid = bcrypt.compareSync(
       credentials.password,
-      prismaUser.password_hash
+      passwordHash
     );
 
     const user: UserWithPassword = {
@@ -78,7 +92,7 @@ const authService = () => {
       username: prismaUser.username,
       email: prismaUser.email || "",
       full_name: prismaUser.full_name || "",
-      password_hash: prismaUser.password_hash,
+      password_hash: passwordHash,
       roles: (prismaUser.roles as string[]) || [],
       numero_documento: prismaUser.numero_documento
     };

@@ -1,6 +1,7 @@
 import { createError } from "h3";
 import prisma from "~~/lib/prisma";
 import { z } from "zod";
+import { hashUserPassword } from "~~/server/utils/password-hash";
 
 // Schema de validación para crear usuario
 const createUserSchema = z.object({
@@ -72,13 +73,6 @@ const usersAdmService = () => {
     return !!user;
   };
 
-  // Hashear contraseña
-  const hashPassword = async (password: string): Promise<string> => {
-    // Usar bcrypt o similar para hashear la contraseña
-    // Por ahora retornamos el password plano, pero debería implementarse hasheo real
-    return password;
-  };
-
   // Crear usuario
   const createUser = async (params: CreateUserParams) => {
     const {
@@ -106,8 +100,7 @@ const usersAdmService = () => {
       throw createError({ statusCode: 409, message: "El email ya está en uso" });
     }
 
-    // Hashear contraseña
-    const passwordHash = await hashPassword(password);
+    const passwordHash = hashUserPassword(password);
 
     // Crear usuario
     const user = await prisma.users.create({
@@ -269,7 +262,7 @@ const usersAdmService = () => {
     }
 
     if (password) {
-      updateData.password_hash = await hashPassword(password);
+      updateData.password_hash = hashUserPassword(password);
     }
 
     if (nombre !== undefined || apellido !== undefined) {

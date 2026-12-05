@@ -144,17 +144,31 @@ async function resetUsersAndSolicitudes() {
 async function seedRoles() {
   console.log("Seeding roles...");
 
-  await prisma.roles.updateMany({
-    where: { nombre: "codeudor" },
-    data: {
-      nombre: "user_codeudor",
-      etiqueta: "Codeudor",
-      descripcion:
-        "Codeudor externo que consulta responsabilidades contractuales y firma como garante",
-      tipo: "sistema",
-      updated_at: new Date().toISOString()
-    }
+  // Migración legacy solo si aún no existe el nombre canónico
+  const legacyCodeudor = await prisma.roles.findUnique({
+    where: { nombre: "codeudor" }
   });
+  const modernCodeudor = await prisma.roles.findUnique({
+    where: { nombre: "user_codeudor" }
+  });
+
+  if (legacyCodeudor && !modernCodeudor) {
+    await prisma.roles.update({
+      where: { nombre: "codeudor" },
+      data: {
+        nombre: "user_codeudor",
+        etiqueta: "Codeudor",
+        descripcion:
+          "Codeudor externo que consulta responsabilidades contractuales y firma como garante",
+        tipo: "sistema",
+        updated_at: new Date().toISOString()
+      }
+    });
+  } else if (legacyCodeudor && modernCodeudor) {
+    console.log(
+      "⏭️  Rol legacy 'codeudor' omitido: 'user_codeudor' ya está registrado"
+    );
+  }
 
   for (const role of roles) {
     await prisma.roles.upsert({
@@ -478,11 +492,11 @@ async function seedSolicitudesCredito() {
         ...solicitud,
         pdf_generado: solicitud.pdf_generado
           ? {
-              ...solicitud.pdf_generado,
-              generated_at: solicitud.pdf_generado.generated_at
-                ? new Date(solicitud.pdf_generado.generated_at).toISOString()
-                : null
-            }
+            ...solicitud.pdf_generado,
+            generated_at: solicitud.pdf_generado.generated_at
+              ? new Date(solicitud.pdf_generado.generated_at).toISOString()
+              : null
+          }
           : null,
         created_at: new Date(solicitud.created_at).toISOString(),
         updated_at: new Date(solicitud.updated_at).toISOString(),

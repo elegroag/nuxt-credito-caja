@@ -1,7 +1,10 @@
 const PUBLIC_ROUTES: string[] = [
   "/api/auth/login",
+  "/api/auth/captcha",
   "/api/auth/register",
   "/api/auth/recovery",
+  "/api/auth/recovery-verify",
+  "/api/auth/recovery-password",
   "/api/auth/adviser",
   "/api/auth/verify",
   "/api/auth/verify-code",

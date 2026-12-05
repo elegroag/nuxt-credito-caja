@@ -27,6 +27,11 @@ logs
 .env.docker
 !.env.docker.example
 
+# Seeder del catálogo de APIs: rellena credenciales desde el entorno.
+# No se versiona; usa prisma/seeders/api-proveedores.seed.example.ts como plantilla.
+# Tras clonar: cp prisma/seeders/api-proveedores.seed.example.ts prisma/seeders/api-proveedores.seed.ts
+/prisma/seeders/api-proveedores.seed.ts
+
 /app/generated/prisma
 /prisma/generated/
 /prisma/migrations/

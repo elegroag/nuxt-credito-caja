@@ -168,10 +168,15 @@ API_FLASKPDF_PASSWORD=""
 | `pnpm db:seed`          | Seed completo de desarrollo/demo      |
 | `pnpm db:seed:prod`     | Seed de producción (param + usuarios) |
 | `pnpm db:ensure-schema` | Asegura columnas conocidas faltantes  |
+| `pnpm console`          | CLI de proyecto (listar / ejecutar comandos) |
+| `pnpm console <cmd>`    | Ejecutar un comando (`db:seed`, `deploy:seed`, …) |
+| `pnpm console deploy:seed --force` | Truncate + seed param/producción (destructivo) |
 | `pnpm test`             | Ejecutar pruebas (modo watch)         |
 | `pnpm test:unit`        | Pruebas unitarias                     |
 | `pnpm test:integration` | Pruebas de integración                |
 | `pnpm test:e2e`         | Pruebas E2E con Playwright            |
+
+> **Console CLI:** equivalente a Artisan (`php artisan`) para este stack. Documentación: [`docs/console.md`](docs/console.md).
 
 ### Testing
 
@@ -265,6 +270,9 @@ nuxt-creditos/
 ├── shared/                 # Código compartido
 │   └── types/              # Definiciones de tipos TypeScript
 ├── prisma/                 # Esquema y migraciones de Prisma
+├── console/                # CLI de proyecto (`pnpm console`)
+│   └── commands/           # Comandos autodescubiertos
+├── docs/                   # Documentación interna
 └── public/                 # Archivos públicos estáticos
 ```
 
