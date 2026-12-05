@@ -13,30 +13,20 @@
     },
     {
       "path": "./.nuxt/tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.console.json"
     }
   ],
   "compilerOptions": {
     "esModuleInterop": true,
     "paths": {
-      "@/*": [
-        "./app/*"
-      ],
-      "~/*": [
-        "./app/*"
-      ],
-      "~~/*": [
-        "./*"
-      ],
-      "@@/*": [
-        "./*"
-      ]
+      "@/*": ["./app/*"],
+      "~/*": ["./app/*"],
+      "~~/*": ["./*"],
+      "@@/*": ["./*"]
     },
-    "typeRoots": [
-      "./shared/types",
-      "./node_modules/@types"
-    ],
-    "types": [
-      "./shared/types/*",
-    ]
+    "typeRoots": ["./shared/types", "./node_modules/@types"],
+    "types": ["./shared/types/*"]
   }
 }
