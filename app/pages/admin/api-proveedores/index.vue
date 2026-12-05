@@ -103,7 +103,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 py-6 sm:py-8 space-y-6">
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:py-8 space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="text-xl font-semibold text-foreground flex items-center gap-2">

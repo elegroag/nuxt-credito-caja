@@ -1,6 +1,10 @@
-import { useRuntimeConfig } from "#imports";
 import { ofetch } from "ofetch";
 import { loggerService } from "~~/server/utils/logger.service";
+import {
+  endpointByCodigo,
+  joinProveedorUrl,
+  resolveProveedorActivo
+} from "~~/server/services/proveedores/resolve-proveedor.service";
 
 interface FetchError {
   statusCode?: number
@@ -10,33 +14,18 @@ interface FetchError {
 }
 
 const apiFlaskPdf = () => {
-  const config = useRuntimeConfig();
   const Log = loggerService();
-  const env = config.apiFLASKPDF.env;
-  const basic_user = config.apiFLASKPDF.basic_user;
-  const basic_password = config.apiFLASKPDF.basic_password;
-  const baseUrl = {
-    pro: config.apiFLASKPDF.url_pro,
-    dev: config.apiFLASKPDF.url_dev
-  };
-
-  const authHeader = (basicToken: string) => {
-    return {
-      "Authorization": `Basic ${basicToken}`,
-      "Content-Type": "application/json",
-      "Accept": "application/json"
-    };
-  };
 
   const getBasicToken = async (): Promise<string | { error: string }> => {
     try {
-      if (!basic_user || !basic_password) {
+      const p = await resolveProveedorActivo("FLASKPDF");
+      if (!p.usuario || !p.password) {
         throw createError({
           statusCode: 401,
-          message: "Basic user or password not configured"
+          message: "Basic user or password not configured in api_proveedor (FLASKPDF)"
         });
       }
-      return Buffer.from(`${basic_user}:${basic_password}`).toString("base64");
+      return Buffer.from(`${p.usuario}:${p.password}`).toString("base64");
     } catch (e: unknown) {
       const err = e as FetchError;
       if (err?.data && typeof err.data === "object") {
@@ -58,6 +47,7 @@ const apiFlaskPdf = () => {
       headers?: Record<string, string>
     }
   ) => {
+    const p = await resolveProveedorActivo("FLASKPDF");
     const headers: Record<string, string> = {
       ...(opts?.headers || {})
     };
@@ -72,29 +62,33 @@ const apiFlaskPdf = () => {
     }
 
     if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
+      Object.assign(headers, {
+        "Authorization": `Basic ${token}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      });
     }
 
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const fullUrl = `${url}/${path}`;
+    const fullUrl = joinProveedorUrl(p.host, path);
 
     await Log.info("Flask PDF: enviando POST", {
-      env,
+      ambiente: p.ambiente,
       url: fullUrl,
       body
     });
 
-    const response = await ofetch<T>(fullUrl, {
+    return await ofetch<T>(fullUrl, {
       method: "POST",
       headers,
       body
     });
-
-    return response;
   };
 
   const generatePdf = async <T>(data: Record<string, unknown>): Promise<T> => {
-    return await postJson<T>("creditos/v2/generate-pdf", data, { auth: true });
+    const p = await resolveProveedorActivo("FLASKPDF");
+    const ep = endpointByCodigo(p, "generate_pdf");
+    const path = ep?.url || "creditos/v2/generate-pdf";
+    return await postJson<T>(path, data, { auth: true });
   };
 
   return {

@@ -1,8 +1,13 @@
-import { useRuntimeConfig } from "#imports";
 import { createError } from "h3";
 import { ofetch } from "ofetch";
 import { loggerService } from "~~/server/utils/logger.service";
+import {
+  joinProveedorUrl,
+  resolveProveedor,
+  type ResolvedProveedor
+} from "~~/server/services/proveedores/resolve-proveedor.service";
 
+/** Override opcional solo para tests. */
 export interface ApiFirmaRuntimeConfig {
   apiFIRMA: {
     env: string
@@ -48,11 +53,11 @@ const getMockResponse = (path: string, body?: Record<string, unknown>): FirmaPlu
   const fechaFormateada = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
 
   if (path === "signer") {
-    const firmantes = body?.Firmantes as Array<{ Identificacion?: string; Nombre?: string }> | undefined;
+    const firmantes = body?.Firmantes as Array<{ Identificacion?: string, Nombre?: string }> | undefined;
     Log.info("FirmaPlus MOCK (dev): signer", {
       nota: body?.Nota,
       firmantesCount: firmantes?.length ?? 0,
-      firmantes: firmantes?.map((f) => ({ identificacion: f.Identificacion, nombre: f.Nombre })) ?? []
+      firmantes: firmantes?.map(f => ({ identificacion: f.Identificacion, nombre: f.Nombre })) ?? []
     });
     return {
       Code: "1",
@@ -94,49 +99,70 @@ const getMockResponse = (path: string, body?: Record<string, unknown>): FirmaPlu
   };
 };
 
-const apiFirmaPlus = (configOverride?: ApiFirmaRuntimeConfig) => {
-  const config = configOverride ?? useRuntimeConfig();
+const fromOverride = (config: ApiFirmaRuntimeConfig): ResolvedProveedor => {
   const env = config.apiFIRMA.env;
-  const simulation = config.apiFIRMA.simulation ?? env === "dev";
-  const baseUrl = {
-    pro: config.apiFIRMA.url_pro,
-    dev: config.apiFIRMA.url_dev
+  const host = env === "pro" ? config.apiFIRMA.url_pro : config.apiFIRMA.url_dev;
+  return {
+    id: BigInt(0),
+    codigo: "FIRMAPLUS",
+    nombre: "FirmaPlus (override)",
+    host: host.replace(/\/$/, ""),
+    tipo_auth: config.apiFIRMA.type_auth?.toLowerCase().includes("basic")
+      ? "BASIC"
+      : "BEARER_TOKEN",
+    usuario: config.apiFIRMA.basic_user || null,
+    password: config.apiFIRMA.basic_password || config.apiFIRMA.password || null,
+    endpoint_token: `${host}/token`,
+    ambiente: env === "pro" ? "production" : "development",
+    endpoints: []
   };
-  const type_auth = config.apiFIRMA.type_auth;
-  const basic_user = config.apiFIRMA.basic_user;
-  const basic_password = config.apiFIRMA.basic_password;
+};
 
-  const client_id = config.apiFIRMA.client_id || null;
-  const password = config.apiFIRMA.password || null;
-
-  const authHeader = (accessToken: string) => {
-    return {
-      "Authorization": `${type_auth} ${accessToken}`,
-      "Content-Type": "application/json",
-      "Accept": "application/json"
-    };
+const apiFirmaPlus = (configOverride?: ApiFirmaRuntimeConfig) => {
+  const load = async (): Promise<ResolvedProveedor> => {
+    if (configOverride?.apiFIRMA) return fromOverride(configOverride);
+    // Permite leer BD aunque esté inactivo (legado / desuso).
+    return resolveProveedor("FIRMAPLUS", { allowInactive: true });
   };
+
+  const isSimulation = async (p: ResolvedProveedor): Promise<boolean> => {
+    if (configOverride?.apiFIRMA?.simulation !== undefined) {
+      return Boolean(configOverride.apiFIRMA.simulation);
+    }
+    const flag = process.env.API_FIRMA_SIMULATION;
+    if (flag === "true") return true;
+    if (flag === "false") return false;
+    return p.ambiente === "development";
+  };
+
+  const authHeader = (typeAuth: string, accessToken: string) => ({
+    "Authorization": `${typeAuth} ${accessToken}`,
+    "Content-Type": "application/json",
+    "Accept": "application/json"
+  });
 
   const getToken = async (): Promise<string | { error: string }> => {
     try {
-      if (type_auth === "Basic") {
-        if (!basic_user || !basic_password) {
+      const p = await load();
+      const typeAuth = p.tipo_auth === "BASIC" ? "Basic" : String(p.tipo_auth);
+
+      if (p.tipo_auth === "BASIC") {
+        if (!p.usuario || !p.password) {
           throw createError({
             statusCode: 401,
-            message: "Basic user or password not configured"
+            message: "Basic user or password not configured in api_proveedor (FIRMAPLUS)"
           });
         }
-        return Buffer.from(`${basic_user}:${basic_password}`).toString(
-          "base64"
-        );
+        return Buffer.from(`${p.usuario}:${p.password}`).toString("base64");
       }
 
-      const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-      const dataToken = await ofetch(`${url}/token`, {
+      const tokenUrl = p.endpoint_token || joinProveedorUrl(p.host, "token");
+      const tokenEp = p.endpoints.find(e => e.codigo === "token");
+      const dataToken = await ofetch(tokenUrl, {
         method: "POST",
         body: {
-          client_id: client_id,
-          password: password
+          client_id: tokenEp?.client_id || p.usuario,
+          password: p.password
         }
       });
 
@@ -146,76 +172,36 @@ const apiFirmaPlus = (configOverride?: ApiFirmaRuntimeConfig) => {
       return { error: dataToken.error || "Error al obtener token" };
     } catch (e: unknown) {
       const err = e as FetchError;
-      const _status = Number(err?.statusCode || err?.response?.status || 502);
       if (err?.data && typeof err.data === "object") {
-        if ('error' in err.data && typeof err.data.error === 'string') {
+        if ("error" in err.data && typeof err.data.error === "string") {
           return { error: err.data.error };
         }
-        return { error: "Error desconhecido" };
+        return { error: "Error desconocido" };
       }
 
       return {
         error:
-          err?.data?.error || err?.message || "Error conectando con SISUWEB API"
+          err?.data && "error" in (err.data as object)
+            ? String((err.data as { error?: string }).error)
+            : err?.message || "Error conectando con FirmaPlus API"
       };
     }
   };
 
-  const getJson = async <T>(
+  const withAuth = async <T>(
+    method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    if (simulation) {
-      return getMockResponse(path) as T;
-    }
-
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-    const token = await getToken();
-
-    if (typeof token !== "string") {
-      throw createError({
-        statusCode: 401,
-        message: "Bad token no valid",
-        data: token
-      });
-    }
-
-    if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
-    }
-
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "GET",
-      headers
-    });
-    return response;
-  };
-
-  const postJson = async <T>(
-    path: string,
-    body: Record<string, unknown>,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    if (simulation) {
+    body?: Record<string, unknown>,
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ): Promise<T> => {
+    const p = await load();
+    if (await isSimulation(p)) {
       return getMockResponse(path, body) as T;
     }
 
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-
-    if (opts?.auth) {
+    const headers: Record<string, string> = { ...(opts?.headers || {}) };
+    if (opts?.auth || method !== "POST") {
       const token = await getToken();
-
       if (typeof token !== "string") {
         throw createError({
           statusCode: 401,
@@ -223,101 +209,82 @@ const apiFirmaPlus = (configOverride?: ApiFirmaRuntimeConfig) => {
           data: token
         });
       }
-
-      Object.assign(headers, authHeader(token as string));
+      const typeAuth = p.tipo_auth === "BASIC" ? "Basic" : String(p.tipo_auth);
+      Object.assign(headers, authHeader(typeAuth, token));
+    } else if (opts?.auth) {
+      const token = await getToken();
+      if (typeof token !== "string") {
+        throw createError({
+          statusCode: 401,
+          message: "Bad token no valid",
+          data: token
+        });
+      }
+      const typeAuth = p.tipo_auth === "BASIC" ? "Basic" : String(p.tipo_auth);
+      Object.assign(headers, authHeader(typeAuth, token));
     }
 
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
+    return await ofetch<T>(joinProveedorUrl(p.host, path), {
+      method,
+      headers,
+      ...(body !== undefined ? { body } : {})
+    });
+  };
+
+  const getJson = async <T>(
+    path: string,
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("GET", path, undefined, opts ?? { auth: true });
+
+  const postJson = async <T>(
+    path: string,
+    body: Record<string, unknown>,
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => {
+    const p = await load();
+    if (await isSimulation(p)) {
+      return getMockResponse(path, body) as T;
+    }
+
+    const headers: Record<string, string> = { ...(opts?.headers || {}) };
+    if (opts?.auth) {
+      const token = await getToken();
+      if (typeof token !== "string") {
+        throw createError({
+          statusCode: 401,
+          message: "Bad token no valid",
+          data: token
+        });
+      }
+      const typeAuth = p.tipo_auth === "BASIC" ? "Basic" : String(p.tipo_auth);
+      Object.assign(headers, authHeader(typeAuth, token));
+    }
+
+    return await ofetch<T>(joinProveedorUrl(p.host, path), {
       method: "POST",
       headers,
       body
     });
-
-    return response;
   };
 
   const putJson = async <T>(
     path: string,
     body: Record<string, unknown>,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    if (simulation) {
-      return getMockResponse(path, body) as T;
-    }
-
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-    const token = await getToken();
-
-    if (typeof token !== "string") {
-      throw createError({
-        statusCode: 401,
-        message: "Bad token no valid",
-        data: token
-      });
-    }
-
-    if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
-    }
-
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "PUT",
-      headers,
-      body
-    });
-
-    return response;
-  };
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("PUT", path, body, opts ?? { auth: true });
 
   const deleteJson = async <T>(
     path: string,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-    const token = await getToken();
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("DELETE", path, undefined, opts ?? { auth: true });
 
-    if (typeof token !== "string") {
-      throw createError({
-        statusCode: 401,
-        message: "Bad token no valid",
-        data: token
-      });
-    }
-
-    if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
-    }
-
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "DELETE",
-      headers
-    });
-
-    return response;
-  };
-
-  const getEndpoints = () => {
-    return [
-      { method: "POST", endpoint: "signer" },
-      { method: "POST", endpoint: "generarsolicitud" },
-      { method: "POST", endpoint: "certificar" },
-      { method: "GET", endpoint: "consultarsolicitud/{id}" },
-      { method: "PUT", endpoint: "cancelarsolicitud" }
-    ];
-  };
+  const getEndpoints = () => [
+    { method: "POST", endpoint: "signer" },
+    { method: "POST", endpoint: "generarsolicitud" },
+    { method: "POST", endpoint: "certificar" },
+    { method: "GET", endpoint: "consultarsolicitud/{id}" },
+    { method: "PUT", endpoint: "cancelarsolicitud" }
+  ];
 
   return {
     getToken,

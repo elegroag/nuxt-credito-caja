@@ -1,6 +1,10 @@
 import { createError } from "h3";
 import type { Prisma } from "@prisma/client";
 import prisma from "~~/lib/prisma";
+import {
+  enforceUnicoActivoPorCodigo,
+  invalidateProveedorCache
+} from "~~/server/services/proveedores/resolve-proveedor.service";
 
 export type ApiProveedorListItem = {
   id: number
@@ -187,13 +191,20 @@ const apiProveedoresService = () => {
   };
 
   const createProveedor = async (input: ProveedorWriteInput): Promise<ApiProveedorDetail> => {
-    const codigo = input.codigo.trim();
-    const existing = await prisma.api_proveedor.findUnique({ where: { codigo } });
+    const codigo = input.codigo.trim().toUpperCase();
+    const ambiente = input.ambiente;
+    const existing = await prisma.api_proveedor.findUnique({
+      where: { codigo_ambiente: { codigo, ambiente } }
+    });
     if (existing) {
-      throw createError({ statusCode: 409, message: "Ya existe un proveedor con ese código" });
+      throw createError({
+        statusCode: 409,
+        message: `Ya existe un proveedor ${codigo} en ambiente ${ambiente}`
+      });
     }
 
     const now = new Date();
+    const activo = input.activo ?? true;
     const created = await prisma.api_proveedor.create({
       data: {
         codigo,
@@ -203,12 +214,18 @@ const apiProveedoresService = () => {
         usuario: input.usuario?.trim() || null,
         password: input.password || null,
         endpoint_token: input.endpoint_token?.trim() || null,
-        ambiente: input.ambiente,
-        activo: input.activo ?? true,
+        ambiente,
+        activo,
         created_at: now,
         updated_at: now
       }
     });
+
+    if (activo) {
+      await enforceUnicoActivoPorCodigo(codigo, created.id);
+    } else {
+      invalidateProveedorCache(codigo);
+    }
 
     return getProveedorById(Number(created.id));
   };
@@ -222,13 +239,22 @@ const apiProveedoresService = () => {
       throw createError({ statusCode: 404, message: "Proveedor no encontrado" });
     }
 
-    if (input.codigo !== undefined) {
-      const codigo = input.codigo.trim();
+    const nextCodigo = (input.codigo ?? current.codigo).trim().toUpperCase();
+    const nextAmbiente = input.ambiente ?? current.ambiente;
+
+    if (input.codigo !== undefined || input.ambiente !== undefined) {
       const clash = await prisma.api_proveedor.findFirst({
-        where: { codigo, NOT: { id } }
+        where: {
+          codigo: nextCodigo,
+          ambiente: nextAmbiente,
+          NOT: { id }
+        }
       });
       if (clash) {
-        throw createError({ statusCode: 409, message: "Ya existe un proveedor con ese código" });
+        throw createError({
+          statusCode: 409,
+          message: `Ya existe un proveedor ${nextCodigo} en ambiente ${nextAmbiente}`
+        });
       }
     }
 
@@ -236,7 +262,7 @@ const apiProveedoresService = () => {
       updated_at: new Date()
     };
 
-    if (input.codigo !== undefined) data.codigo = input.codigo.trim();
+    if (input.codigo !== undefined) data.codigo = nextCodigo;
     if (input.nombre !== undefined) data.nombre = input.nombre.trim();
     if (input.host !== undefined) data.host = input.host.trim();
     if (input.tipo_auth !== undefined) data.tipo_auth = input.tipo_auth;
@@ -252,6 +278,17 @@ const apiProveedoresService = () => {
     }
 
     await prisma.api_proveedor.update({ where: { id }, data });
+
+    const willBeActive = input.activo !== undefined ? input.activo : current.activo;
+    if (willBeActive) {
+      await enforceUnicoActivoPorCodigo(nextCodigo, id);
+    } else {
+      invalidateProveedorCache(nextCodigo);
+      if (current.codigo !== nextCodigo) {
+        invalidateProveedorCache(current.codigo);
+      }
+    }
+
     return getProveedorById(id);
   };
 
@@ -294,6 +331,7 @@ const apiProveedoresService = () => {
       }
     });
 
+    invalidateProveedorCache(proveedor.codigo);
     return mapEndpoint(created);
   };
 
@@ -347,6 +385,12 @@ const apiProveedoresService = () => {
       data
     });
 
+    const parent = await prisma.api_proveedor.findUnique({
+      where: { id: proveedorId },
+      select: { codigo: true }
+    });
+    if (parent) invalidateProveedorCache(parent.codigo);
+
     return mapEndpoint(updated);
   };
 
@@ -357,7 +401,12 @@ const apiProveedoresService = () => {
     if (!current) {
       throw createError({ statusCode: 404, message: "Endpoint no encontrado" });
     }
+    const parent = await prisma.api_proveedor.findUnique({
+      where: { id: proveedorId },
+      select: { codigo: true }
+    });
     await prisma.api_endpoint.delete({ where: { id: endpointId } });
+    if (parent) invalidateProveedorCache(parent.codigo);
   };
 
   return {

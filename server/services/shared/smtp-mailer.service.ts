@@ -32,6 +32,7 @@
  */
 
 import nodemailer, { type Transporter } from "nodemailer";
+import { resolveProveedorActivo } from "~~/server/services/proveedores/resolve-proveedor.service";
 
 type MailOptions = NonNullable<Parameters<Transporter["sendMail"]>[0]>;
 type NodemailerAttachment = NonNullable<MailOptions["attachments"]>[number];
@@ -99,17 +100,16 @@ const smtpMailerService = (overrideConfig?: Partial<MailConfig>) => {
   const fixedOverride = overrideConfig;
 
   /**
-   * Resuelve la configuración SMTP desde runtimeConfig con fallback a process.env.
-   * Nuxt fija runtimeConfig al arrancar; si .env cambió después, process.env
-   * suele tener los valores actualizados sin reiniciar.
+   * Resuelve SMTP solo desde api_proveedor activo (codigo=SMTP).
+   * Override en constructor queda para tests.
    */
-  const getConfig = (): MailConfig => {
+  const getConfig = async (): Promise<MailConfig> => {
     if (fixedOverride) {
       const mail = fixedOverride as MailConfig;
       if (!mail.host) {
         throw createError({
           statusCode: 500,
-          statusMessage: "MAIL_HOST no está configurado en runtimeConfig"
+          statusMessage: "MAIL_HOST no está configurado"
         });
       }
       if (!mail.user || !mail.pass) {
@@ -121,48 +121,27 @@ const smtpMailerService = (overrideConfig?: Partial<MailConfig>) => {
       return mail;
     }
 
-    const runtimeMail = useRuntimeConfig().mail as MailConfig;
-    const user = String(runtimeMail.user || process.env.MAIL_USER || "").trim();
-    const pass = String(runtimeMail.pass || process.env.MAIL_PASSWORD || "")
-      .replace(/\s/g, "");
-
-    const mail: MailConfig = {
-      env: runtimeMail.env || process.env.MAIL_ENV || "dev",
-      host: runtimeMail.host || process.env.MAIL_HOST || "smtp.gmail.com",
-      port: Number(runtimeMail.port || process.env.MAIL_PORT) || 465,
-      secure:
-        runtimeMail.secure
-        ?? (process.env.MAIL_SECURE ? process.env.MAIL_SECURE === "true" : true),
+    const p = await resolveProveedorActivo("SMTP");
+    const [hostPart, portPart] = p.host.split(":");
+    const user = String(p.usuario || "").trim();
+    const pass = String(p.password || "").replace(/\s/g, "");
+    if (!hostPart || !user || !pass) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: "SMTP activo en BD sin host/usuario/password completos"
+      });
+    }
+    return {
+      env: p.ambiente === "production" ? "pro" : "dev",
+      host: hostPart,
+      port: Number(portPart) || 465,
+      secure: process.env.MAIL_SECURE !== "false",
       user,
       pass,
-      from_name:
-        runtimeMail.from_name
-        || process.env.MAIL_FROM_NAME
-        || "Comfaca Créditos",
-      from_address:
-        runtimeMail.from_address
-        || process.env.MAIL_FROM_ADDRESS
-        || user,
-      reject_unauthorized:
-        runtimeMail.reject_unauthorized
-        ?? (process.env.MAIL_REJECT_UNAUTHORIZED
-          ? process.env.MAIL_REJECT_UNAUTHORIZED === "true"
-          : true)
+      from_name: process.env.MAIL_FROM_NAME || "Comfaca Créditos",
+      from_address: process.env.MAIL_FROM_ADDRESS || user,
+      reject_unauthorized: process.env.MAIL_REJECT_UNAUTHORIZED !== "false"
     };
-
-    if (!mail.host) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: "MAIL_HOST no está configurado en runtimeConfig"
-      });
-    }
-    if (!mail.user || !mail.pass) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: "MAIL_USER y MAIL_PASSWORD son obligatorios para enviar correos"
-      });
-    }
-    return mail;
   };
 
   /**
@@ -213,15 +192,15 @@ const smtpMailerService = (overrideConfig?: Partial<MailConfig>) => {
    * Devuelve metadata del envío (messageId, destinatarios aceptados, duración).
    */
   const send = async (input: SendMailInput): Promise<SendMailResult> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const transporter = buildTransporter(cfg);
 
     const fromAddress: Address
       = input.from
-        || {
-          name: cfg.from_name,
-          address: cfg.from_address || cfg.user
-        };
+      || {
+        name: cfg.from_name,
+        address: cfg.from_address || cfg.user
+      };
 
     const message: MailOptions = {
       from: fromAddress,
@@ -304,7 +283,7 @@ const smtpMailerService = (overrideConfig?: Partial<MailConfig>) => {
    * Útil para diagnóstico / healthcheck.
    */
   const verify = async (): Promise<{ ok: boolean; message: string }> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const transporter = buildTransporter(cfg);
     try {
       await transporter.verify();

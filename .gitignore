@@ -21,16 +21,15 @@ logs
 # Local env files
 .env
 .env.production
+.env.proveedores
 !.env.example
+!.env.proveedores.example
 
 # Entorno de producción Docker (raíz del repo, fuera de www/): contiene secretos
 .env.docker
 !.env.docker.example
 
-# Seeder del catálogo de APIs: rellena credenciales desde el entorno.
-# No se versiona; usa prisma/seeders/api-proveedores.seed.example.ts como plantilla.
-# Tras clonar: cp prisma/seeders/api-proveedores.seed.example.ts prisma/seeders/api-proveedores.seed.ts
-/prisma/seeders/api-proveedores.seed.ts
+# Credenciales de proveedores: www/.env.proveedores (el seed solo declara endpoints).
 
 /app/generated/prisma
 /prisma/generated/

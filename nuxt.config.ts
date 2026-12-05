@@ -1,7 +1,12 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { resolve } from "node:path";
+import { config as loadEnv } from "dotenv";
+import { dirname, resolve } from "node:path";
 import { env } from "node:process";
 import { fileURLToPath } from "node:url";
+
+// Proveedores (SISU, KIAI, FIRMAPLUS, FLASKPDF, SMTP, …) viven en `.env.proveedores`.
+const rootDir = dirname(fileURLToPath(import.meta.url));
+loadEnv({ path: resolve(rootDir, ".env.proveedores"), override: true });
 
 export default defineNuxtConfig({
   modules: [

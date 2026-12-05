@@ -12,12 +12,10 @@
  *   1. SFTP_PRIVATE_KEY_BASE64 (clave RSA/ED25519, recomendada)
  *   2. SFTP_PASSWORD (credenciales simples)
  *
- * Configuración esperada (runtimeConfig.sftp):
- *   - host, port, username
- *   - password  (opcional, fallback)
- *   - private_key_base64, passphrase  (opcional, preferido)
- *   - base_path  (directorio base remoto, default "/")
- *   - ready_timeout  (ms para handshake inicial)
+ * Configuración: fila activa `api_proveedor` codigo=SFTP
+ *   - host como "hostname:port"
+ *   - usuario / password (o private key en password si tipo_auth=API_KEY)
+ *   - SFTP_BASE_PATH / SFTP_READY_TIMEOUT_MS opcionales vía process.env
  *
  * Uso típico:
  *   const sftp = sftpClientService();
@@ -33,6 +31,7 @@ import SftpClient from "ssh2-sftp-client";
 import { Buffer } from "node:buffer";
 import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
+import { resolveProveedorActivo } from "~~/server/services/proveedores/resolve-proveedor.service";
 
 export interface SftpFileInfo {
   name: string;
@@ -72,31 +71,71 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
   let connectingPromise: Promise<SftpClient> | null = null;
   const fixedOverride = overrideConfig;
 
-  const getConfig = (): SftpConfig => {
-    const sftp: SftpConfig = fixedOverride
-      ? (fixedOverride as SftpConfig)
-      : (useRuntimeConfig().sftp as SftpConfig);
+  const getConfig = async (): Promise<SftpConfig> => {
+    if (fixedOverride) {
+      const sftp = fixedOverride as SftpConfig;
+      if (!sftp.host) {
+        throw createError({
+          statusCode: 500,
+          statusMessage: "SFTP_HOST no está configurado"
+        });
+      }
+      if (!sftp.username) {
+        throw createError({
+          statusCode: 500,
+          statusMessage: "SFTP_USER no está configurado"
+        });
+      }
+      if (!sftp.password && !sftp.private_key_base64) {
+        throw createError({
+          statusCode: 500,
+          statusMessage:
+            "Se requiere password o private_key_base64 para autenticar SFTP"
+        });
+      }
+      return {
+        ...sftp,
+        port: Number(sftp.port) || 22,
+        base_path: sftp.base_path || "/",
+        ready_timeout: Number(sftp.ready_timeout) || 20000,
+        env: sftp.env || "dev",
+        password: sftp.password || "",
+        private_key_base64: sftp.private_key_base64 || "",
+        passphrase: sftp.passphrase || ""
+      };
+    }
 
-    if (!sftp.host) {
+    const p = await resolveProveedorActivo("SFTP");
+    const [hostPart, portPart] = p.host.split(":");
+    const username = String(p.usuario || "").trim();
+    const secret = String(p.password || "");
+    const useKey = p.tipo_auth === "API_KEY";
+
+    if (!hostPart || !username) {
       throw createError({
         statusCode: 500,
-        statusMessage: "SFTP_HOST no está configurado en runtimeConfig"
+        statusMessage: "SFTP activo en BD sin host/usuario completos"
       });
     }
-    if (!sftp.username) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: "SFTP_USER no está configurado en runtimeConfig"
-      });
-    }
-    if (!sftp.password && !sftp.private_key_base64) {
+    if (!secret) {
       throw createError({
         statusCode: 500,
         statusMessage:
-          "Se requiere SFTP_PASSWORD o SFTP_PRIVATE_KEY_BASE64 para autenticar"
+          "SFTP activo en BD sin password ni private key (campo password)"
       });
     }
-    return sftp;
+
+    return {
+      host: hostPart,
+      port: Number(portPart) || 22,
+      username,
+      password: useKey ? "" : secret,
+      private_key_base64: useKey ? secret : "",
+      passphrase: process.env.SFTP_PASSPHRASE || "",
+      base_path: process.env.SFTP_BASE_PATH || "/",
+      ready_timeout: Number(process.env.SFTP_READY_TIMEOUT_MS) || 20000,
+      env: p.ambiente === "production" ? "pro" : "dev"
+    };
   };
 
   /**
@@ -156,7 +195,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     if (client) return client;
     if (connectingPromise) return connectingPromise;
 
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = new SftpClient();
 
     connectingPromise = (async () => {
@@ -166,7 +205,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
         return c;
       } catch (err: unknown) {
         const e = err as { message?: string; code?: string };
-        await c.end().catch(() => {});
+        await c.end().catch(() => { });
         throw createError({
           statusCode: 502,
           statusMessage: `No se pudo conectar al servidor SFTP ${cfg.host}:${cfg.port}: ${e?.message || "error desconocido"}`,
@@ -218,7 +257,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     remotePath?: string,
     opts: UploadOptions = {}
   ): Promise<{ remotePath: string; size: number }> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
 
     // Resolver destino remoto
@@ -275,7 +314,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     remotePath: string,
     opts: UploadOptions = {}
   ): Promise<{ remotePath: string; size: number }> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
     const buffer = typeof content === "string" ? Buffer.from(content, "utf8") : content;
@@ -283,7 +322,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     if (opts.mkdir !== false) {
       const dir = dirname(finalRemote);
       if (dir && dir !== "/" && dir !== ".") {
-        await c.mkdir(dir, true).catch(() => {});
+        await c.mkdir(dir, true).catch(() => { });
       }
     }
 
@@ -310,7 +349,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     remotePath: string,
     localPath: string
   ): Promise<{ localPath: string; size: number }> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
 
@@ -333,7 +372,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
    * Descarga un archivo remoto y devuelve su contenido como Buffer.
    */
   const downloadBuffer = async (remotePath: string): Promise<Buffer> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
 
@@ -355,7 +394,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
    * con metadata básica (sin entradas `.` y `..`).
    */
   const listFiles = async (remotePath = "/"): Promise<SftpFileInfo[]> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
 
@@ -409,7 +448,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
    * Crea un directorio remoto (recursivo por defecto).
    */
   const mkdir = async (remotePath: string, recursive = true): Promise<void> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
 
@@ -433,7 +472,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     remotePath: string,
     recursive = false
   ): Promise<void> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
 
@@ -457,7 +496,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
    * Verifica si una ruta remota existe.
    */
   const exists = async (remotePath: string): Promise<boolean> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const finalRemote = resolveRemotePath(remotePath, cfg.base_path);
     try {
@@ -473,7 +512,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
    * paths completos desde código cliente.
    */
   const resolvePath = (subPath: string): string => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     return resolveRemotePath(subPath, cfg.base_path);
   };
 
@@ -485,7 +524,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
     localPath: string,
     remoteSubPath?: string
   ): Promise<{ remotePath: string; size: number }> => {
-    const cfg = getConfig();
+    const cfg = await getConfig();
     const c = await getClient();
     const fileName = basename(localPath);
     const finalRemote = resolveRemotePath(
@@ -507,7 +546,7 @@ const sftpClientService = (overrideConfig?: Partial<SftpConfig>) => {
 
     const dir = dirname(finalRemote);
     if (dir && dir !== "/" && dir !== ".") {
-      await c.mkdir(dir, true).catch(() => {});
+      await c.mkdir(dir, true).catch(() => { });
     }
     await c.put(data, finalRemote);
     return { remotePath: finalRemote, size: data.length };

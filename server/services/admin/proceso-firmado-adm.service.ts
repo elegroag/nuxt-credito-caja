@@ -1,10 +1,8 @@
 import prisma from "~~/lib/prisma";
 import apiKiai from "../api-kiai";
-import type { KiaiRuntimeConfig } from "../api-kiai";
 import documentoStorage from "../storage/documento-storage.service";
 import { construirProcesoKiai, KIAI_PROVEEDOR } from "../firma/kiai-firmado.mapper";
 import { loggerService } from "~~/server/utils/logger.service";
-import { useRuntimeConfig } from "#imports";
 
 const Log = loggerService();
 
@@ -23,7 +21,7 @@ interface IniciarFirmadoResult {
   }
 }
 
-const kiai = () => apiKiai(useRuntimeConfig() as unknown as KiaiRuntimeConfig);
+const kiai = () => apiKiai();
 
 const procesoVigente = (solicitudId: string) =>
   prisma.procesos_firma.findFirst({

@@ -154,7 +154,7 @@ onMounted(() => load());
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 py-6 sm:py-8 space-y-6">
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:py-8 space-y-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-start gap-3">
         <UButton

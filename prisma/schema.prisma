@@ -521,10 +521,12 @@ model password_resets {
   @@index([expira_en], map: "password_resets_expira_en_index")
 }
 
-/// Catálogo de APIs/servicios externos que consume el sistema (SISU, KIAI, FirmaPlus, FlaskPDF, SMTP, SFTP)
+/// Catálogo de APIs/servicios externos que consume el sistema (SISU, KIAI, FirmaPlus, FlaskPDF, SMTP, SFTP).
+/// Puede existir una fila por (codigo, ambiente); en runtime solo se usa la que tenga activo=true
+/// (como máximo una activa por codigo / tipo de servicio).
 model api_proveedor {
   id             BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
-  codigo         String                  @unique(map: "api_proveedor_codigo_unique") @db.VarChar(40)
+  codigo         String                  @db.VarChar(40)
   nombre         String                  @db.VarChar(120)
   host           String                  @db.VarChar(255)
   tipo_auth      api_proveedor_tipo_auth @default(BASIC)
@@ -537,6 +539,8 @@ model api_proveedor {
   updated_at     DateTime?               @db.Timestamp(0)
   endpoints      api_endpoint[]
 
+  @@unique([codigo, ambiente], map: "api_proveedor_codigo_ambiente_unique")
+  @@index([codigo, activo], map: "api_proveedor_codigo_activo_index")
   @@index([activo], map: "api_proveedor_activo_index")
   @@index([ambiente], map: "api_proveedor_ambiente_index")
 }

@@ -80,15 +80,15 @@ pnpm console <comando> [args] [opciones]
 
 ### Detalle por capa
 
-| Capa | Archivo | Responsabilidad |
-| ---- | ------- | --------------- |
-| Entrypoint | `console/index.ts` | Carga `.env`, llama al kernel, hace `process.exit(code)` |
-| Kernel | `console/kernel.ts` | `list` / `help` / `-V`, autodescubrimiento, sugerencias, timing |
-| Parser | `console/parser.ts` | `--flag`, `--flag=valor`, `-f valor`, `--no-flag`, `--` |
-| Registry | `console/registry.ts` | Carga dinámica de `commands/*.ts` |
-| Runner | `console/runner.ts` | Subprocesos (`tsx` / binarios) para scripts que hacen `process.exit` |
-| CLI UI | `console/cli.ts` | Colores, símbolos, tablas de ayuda |
-| Tipos | `console/types.ts` | `defineCommand()`, `CommandContext`, opciones |
+| Capa       | Archivo               | Responsabilidad                                                      |
+| ---------- | --------------------- | -------------------------------------------------------------------- |
+| Entrypoint | `console/index.ts`    | Carga `.env`, llama al kernel, hace `process.exit(code)`             |
+| Kernel     | `console/kernel.ts`   | `list` / `help` / `-V`, autodescubrimiento, sugerencias, timing      |
+| Parser     | `console/parser.ts`   | `--flag`, `--flag=valor`, `-f valor`, `--no-flag`, `--`              |
+| Registry   | `console/registry.ts` | Carga dinámica de `commands/*.ts`                                    |
+| Runner     | `console/runner.ts`   | Subprocesos (`tsx` / binarios) para scripts que hacen `process.exit` |
+| CLI UI     | `console/cli.ts`      | Colores, símbolos, tablas de ayuda                                   |
+| Tipos      | `console/types.ts`    | `defineCommand()`, `CommandContext`, opciones                        |
 
 ### Por qué algunos comandos usan subproceso
 
@@ -110,11 +110,11 @@ pnpm console <comando> [argumentos…] [opciones…]
 
 ### Opciones globales
 
-| Opción | Descripción |
-| ------ | ----------- |
-| *(sin argumentos)* / `list` / `-h` / `--help` | Lista comandos |
-| `help <comando>` | Ayuda de un comando concreto |
-| `-V` / `--version` | Versión de la consola |
+| Opción                                        | Descripción                  |
+| --------------------------------------------- | ---------------------------- |
+| _(sin argumentos)_ / `list` / `-h` / `--help` | Lista comandos               |
+| `help <comando>`                              | Ayuda de un comando concreto |
+| `-V` / `--version`                            | Versión de la consola        |
 
 ### Opciones de comando
 
@@ -149,23 +149,37 @@ Códigos de salida:
 
 ### Base de datos
 
-| Comando | Descripción | Equivalente legacy |
-| ------- | ----------- | ------------------ |
-| `db:seed` | Seed de desarrollo (`prisma/seeders/seed-database.ts`) | `pnpm db:seed` |
-| `db:seed:prod` | Seed de producción (`seed-production.ts`) | `pnpm db:seed:prod` |
-| `db:ensure-schema` | Columnas conocidas faltantes (idempotente) | `pnpm db:ensure-schema` |
+| Comando            | Descripción                                            | Equivalente legacy      |
+| ------------------ | ------------------------------------------------------ | ----------------------- |
+| `db:seed`          | Seed de desarrollo (`prisma/seeders/seed-database.ts`) | `pnpm db:seed`          |
+| `db:seed:prod`     | Seed de producción (`seed-production.ts`)              | `pnpm db:seed:prod`     |
+| `db:ensure-schema` | Columnas conocidas faltantes (idempotente)             | `pnpm db:ensure-schema` |
+
+### Proveedores
+
+| Comando                 | Descripción                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `proveedores:sync`      | Sincroniza catálogo (SISU, KIAI, FIRMAPLUS, FLASKPDF, SMTP, …) desde `.env.proveedores` |
+| `proveedores:sync-kiai` | Alias de `proveedores:sync`                                                             |
+
+Requiere `www/.env.proveedores` (plantilla: `.env.proveedores.example`). Carga `.env` + override de `.env.proveedores`. Crea una fila por `(codigo, ambiente)`; **solo una activa por codigo** (según `*_ENV`). **FIRMAPLUS** nunca activo, pero el cliente lee BD con `allowInactive`. Runtime: SISU/KIAI/FlaskPDF/SMTP/SFTP → fila activa; FIRMAPLUS → BD (aunque inactivo).
+
+```bash
+cp .env.proveedores.example .env.proveedores   # si aún no existe
+pnpm console proveedores:sync
+```
 
 ### Deploy
 
-| Comando | Descripción |
-| ------- | ----------- |
+| Comando               | Descripción                                                                |
+| --------------------- | -------------------------------------------------------------------------- |
 | `deploy:seed --force` | Truncate de tablas + seed de producción (parametrización + seeds privados) |
 
 Requiere `--force` / `-f` porque vacía datos. Flujo:
 
-1. Comprueba que exista el seed privado `prisma/seeders/api-proveedores.seed.ts`
+1. Comprueba que exista `.env.proveedores` (credenciales del catálogo de APIs)
 2. Ejecuta `truncate-for-deploy.ts` (`TRUNCATE` con `FOREIGN_KEY_CHECKS=0`)
-3. Ejecuta `seed-production.ts` (parametrización del sistema + usuarios/APIs de producción)
+3. Ejecuta `seed-production.ts` (parametrización + usuarios; APIs desde env)
 
 ```bash
 pnpm console deploy:seed --force
@@ -175,15 +189,15 @@ Variables útiles: `SEED_DEFAULT_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_FORCE_P
 
 ### Generadores
 
-| Comando | Descripción |
-| ------- | ----------- |
+| Comando                 | Descripción                               |
+| ----------------------- | ----------------------------------------- |
 | `make:command <nombre>` | Crea `console/commands/<nombre-kebab>.ts` |
 
 Opciones de `make:command`:
 
-| Flag | Short | Descripción |
-| ---- | ----- | ----------- |
-| `--force` | `-f` | Sobrescribe si el archivo ya existe |
+| Flag      | Short | Descripción                         |
+| --------- | ----- | ----------------------------------- |
+| `--force` | `-f`  | Sobrescribe si el archivo ya existe |
 
 ---
 
@@ -280,6 +294,8 @@ www/
 │       ├── db-seed-prod.ts
 │       ├── db-ensure-schema.ts
 │       ├── deploy-seed.ts
+│       ├── proveedores-sync.ts
+│       ├── proveedores-sync-kiai.ts
 │       └── make-command.ts
 └── package.json              # "console": "tsx console/index.ts"
 ```
@@ -307,11 +323,11 @@ Archivos ignorados por el registry:
 
 `console/index.ts` carga `.env` con `dotenv/config` antes de ejecutar comandos.
 
-| Variable | Uso |
-| -------- | --- |
-| `.env` / `DATABASE_*` | Las mismas que usa Prisma / `lib/prisma.ts` |
-| `NO_COLOR` | Desactiva colores ANSI |
-| `CONSOLE_DEBUG=1` | Imprime stack trace si un comando lanza error |
+| Variable              | Uso                                           |
+| --------------------- | --------------------------------------------- |
+| `.env` / `DATABASE_*` | Las mismas que usa Prisma / `lib/prisma.ts`   |
+| `NO_COLOR`            | Desactiva colores ANSI                        |
+| `CONSOLE_DEBUG=1`     | Imprime stack trace si un comando lanza error |
 
 Los comandos `db:*` heredan el entorno del proceso (incluido `DATABASE_ENV`).
 
@@ -319,10 +335,10 @@ Los comandos `db:*` heredan el entorno del proceso (incluido `DATABASE_ENV`).
 
 ## Relación con scripts de package.json
 
-| Script npm | Console |
-| ---------- | ------- |
-| `pnpm db:seed` | `pnpm console db:seed` |
-| `pnpm db:seed:prod` | `pnpm console db:seed:prod` |
+| Script npm              | Console                         |
+| ----------------------- | ------------------------------- |
+| `pnpm db:seed`          | `pnpm console db:seed`          |
+| `pnpm db:seed:prod`     | `pnpm console db:seed:prod`     |
 | `pnpm db:ensure-schema` | `pnpm console db:ensure-schema` |
 
 Los scripts de `package.json` se mantienen por compatibilidad. **La vía recomendada** para operación y nuevos flujos de mantenimiento es `pnpm console`.
@@ -331,13 +347,13 @@ Los scripts de `package.json` se mantienen por compatibilidad. **La vía recomen
 
 ## Solución de problemas
 
-| Síntoma | Causa probable | Qué hacer |
-| ------- | -------------- | --------- |
-| `Comando desconocido` | Nombre mal escrito o archivo no exporta `default` | `pnpm console list`; revisar `export default defineCommand` |
-| El seed “mata” la consola si lo importas | El seeder llama `process.exit` | Usar `runTsx`, no `import` del seeder |
-| Fallo de DB en `db:seed` | `.env` / `DATABASE_ENV` incorrectos | Revisar `.env` y `lib/prisma.ts` |
-| No aparece un comando nuevo | Nombre de archivo inválido (`_…` o `.template.ts`) | Renombrar y volver a listar |
-| Colores raros en CI | TTY / `NO_COLOR` | Exportar `NO_COLOR=1` si hace falta |
+| Síntoma                                  | Causa probable                                     | Qué hacer                                                   |
+| ---------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| `Comando desconocido`                    | Nombre mal escrito o archivo no exporta `default`  | `pnpm console list`; revisar `export default defineCommand` |
+| El seed “mata” la consola si lo importas | El seeder llama `process.exit`                     | Usar `runTsx`, no `import` del seeder                       |
+| Fallo de DB en `db:seed`                 | `.env` / `DATABASE_ENV` incorrectos                | Revisar `.env` y `lib/prisma.ts`                            |
+| No aparece un comando nuevo              | Nombre de archivo inválido (`_…` o `.template.ts`) | Renombrar y volver a listar                                 |
+| Colores raros en CI                      | TTY / `NO_COLOR`                                   | Exportar `NO_COLOR=1` si hace falta                         |
 
 ---
 

@@ -1,5 +1,9 @@
-import { useRuntimeConfig } from "#imports";
 import { ofetch } from "ofetch";
+import {
+  joinProveedorUrl,
+  resolveProveedorActivo,
+  type ResolvedProveedor
+} from "~~/server/services/proveedores/resolve-proveedor.service";
 
 interface FetchError {
   statusCode?: number
@@ -9,46 +13,39 @@ interface FetchError {
 }
 
 const apiSisuweb = () => {
-  const config = useRuntimeConfig();
-  const env = config.apiSISU.env;
-  const client_id = config.apiSISU.client_id;
-  const password = config.apiSISU.password;
-  const type_auth = config.apiSISU.type_auth;
-  const basic_user = config.apiSISU.basic_user;
-  const basic_password = config.apiSISU.basic_password;
-  const baseUrl = {
-    pro: config.apiSISU.url_pro,
-    dev: config.apiSISU.url_dev
-  };
+  const load = (): Promise<ResolvedProveedor> => resolveProveedorActivo("SISU");
 
-  const authHeader = (accessToken: string) => {
-    return {
-      "Authorization": `${type_auth} ${accessToken}`,
-      "Content-Type": "application/json",
-      "Accept": "application/json"
-    };
-  };
+  const authHeader = (typeAuth: string, accessToken: string) => ({
+    "Authorization": `${typeAuth} ${accessToken}`,
+    "Content-Type": "application/json",
+    "Accept": "application/json"
+  });
 
   const getToken = async (): Promise<string | { error: string }> => {
     try {
-      if (type_auth === "Basic") {
-        if (!basic_user || !basic_password) {
+      const p = await load();
+      const typeAuth = p.tipo_auth === "BASIC" ? "Basic" : String(p.tipo_auth);
+
+      if (p.tipo_auth === "BASIC") {
+        if (!p.usuario || !p.password) {
           throw createError({
             statusCode: 401,
-            message: "Basic user or password not configured"
+            message: "Basic user or password not configured in api_proveedor (SISU)"
           });
         }
-        return Buffer.from(`${basic_user}:${basic_password}`).toString(
-          "base64"
-        );
+        return Buffer.from(`${p.usuario}:${p.password}`).toString("base64");
       }
 
-      const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-      const dataToken = await ofetch(`${url}/token`, {
+      const tokenEp = p.endpoints.find(e => e.codigo === "token");
+      const tokenUrl = p.endpoint_token
+        || (tokenEp ? joinProveedorUrl(p.host, tokenEp.url) : joinProveedorUrl(p.host, "token"));
+
+      const clientId = tokenEp?.client_id || p.usuario;
+      const dataToken = await ofetch(tokenUrl, {
         method: "POST",
         body: {
-          client_id: client_id,
-          password: password
+          client_id: clientId,
+          password: p.password
         }
       });
 
@@ -70,16 +67,14 @@ const apiSisuweb = () => {
     }
   };
 
-  const getJson = async <T>(
+  const withAuth = async <T>(
+    method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
+    body?: Record<string, unknown>,
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ): Promise<T> => {
+    const p = await load();
+    const headers: Record<string, string> = { ...(opts?.headers || {}) };
     const token = await getToken();
 
     if (typeof token !== "string") {
@@ -91,119 +86,38 @@ const apiSisuweb = () => {
     }
 
     if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
+      const typeAuth = p.tipo_auth === "BASIC" ? "Basic" : String(p.tipo_auth);
+      Object.assign(headers, authHeader(typeAuth, token));
     }
 
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "GET",
-      headers
+    return await ofetch<T>(joinProveedorUrl(p.host, path), {
+      method,
+      headers,
+      ...(body !== undefined ? { body } : {})
     });
-    return response;
   };
+
+  const getJson = async <T>(
+    path: string,
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("GET", path, undefined, opts);
 
   const postJson = async <T>(
     path: string,
     body: Record<string, unknown>,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-    const token = await getToken();
-
-    if (typeof token !== "string") {
-      throw createError({
-        statusCode: 401,
-        message: "Bad token no valid",
-        data: token
-      });
-    }
-
-    if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
-    }
-
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "POST",
-      headers,
-      body
-    });
-
-    return response;
-  };
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("POST", path, body, opts);
 
   const putJson = async <T>(
     path: string,
     body: Record<string, unknown>,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-    const token = await getToken();
-
-    if (typeof token !== "string") {
-      throw createError({
-        statusCode: 401,
-        message: "Bad token no valid",
-        data: token
-      });
-    }
-
-    if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
-    }
-
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "PUT",
-      headers,
-      body
-    });
-
-    return response;
-  };
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("PUT", path, body, opts);
 
   const deleteJson = async <T>(
     path: string,
-    opts?: {
-      auth?: boolean
-      headers?: Record<string, string>
-    }
-  ) => {
-    const headers: Record<string, string> = {
-      ...(opts?.headers || {})
-    };
-    const token = await getToken();
-
-    if (typeof token !== "string") {
-      throw createError({
-        statusCode: 401,
-        message: "Bad token no valid",
-        data: token
-      });
-    }
-
-    if (opts?.auth) {
-      Object.assign(headers, authHeader(token as string));
-    }
-
-    const url = env === "pro" ? baseUrl.pro : baseUrl.dev;
-    const response = await ofetch<T>(`${url}/${path}`, {
-      method: "DELETE",
-      headers
-    });
-
-    return response;
-  };
+    opts?: { auth?: boolean, headers?: Record<string, string> }
+  ) => withAuth<T>("DELETE", path, undefined, opts);
 
   return {
     getToken,

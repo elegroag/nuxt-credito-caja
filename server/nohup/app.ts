@@ -7,7 +7,6 @@ import type { KiaiProcessDetail } from "~~/server/services/api-kiai";
 import { KIAI_PROVEEDOR, mapEstadoSolicitud } from "~~/server/services/firma/kiai-firmado.mapper";
 import { documentosFirmadosService } from "~~/server/services/firma/documentos-firmados.service";
 import { loggerService } from "~~/server/utils/logger.service";
-import { loadStandaloneKiaiConfig } from "./lib/config";
 import type { SolicitudFirmaWorkerData, SolicitudFirmaWorkerResult } from "./lib/types";
 
 const Log = loggerService();
@@ -132,7 +131,7 @@ async function procesarSolicitudesPendientes(): Promise<void> {
 
   let accessToken: string;
   try {
-    accessToken = await apiKiai(loadStandaloneKiaiConfig()).getToken();
+    accessToken = await apiKiai().getToken();
   } catch (error: unknown) {
     const err = error as Error;
     await Log.error("nohup: no se pudo obtener token KIAI; se omite el ciclo", {
@@ -178,7 +177,7 @@ async function procesarSolicitudesPendientes(): Promise<void> {
 
 /** Guarda en storage el documento firmado y el certificado de auditoría de los procesos completados */
 async function descargarDocumentosFirmados(): Promise<void> {
-  const api = apiKiai(loadStandaloneKiaiConfig());
+  const api = apiKiai();
   if (api.simulation) return;
 
   const pendientes = await documentosFirmadosService.pendientes();

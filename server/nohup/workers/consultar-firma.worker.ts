@@ -1,7 +1,6 @@
 import { parentPort, workerData } from "node:worker_threads";
 import apiKiai from "~~/server/services/api-kiai";
 import { loggerService } from "~~/server/utils/logger.service";
-import { loadStandaloneKiaiConfig } from "../lib/config";
 import type { SolicitudFirmaWorkerData, SolicitudFirmaWorkerResult } from "../lib/types";
 
 const Log = loggerService();
@@ -10,7 +9,7 @@ async function consultarProceso(): Promise<SolicitudFirmaWorkerResult> {
   const { numero_solicitud, proceso_id, firmantesCount, accessToken } = workerData as SolicitudFirmaWorkerData;
 
   try {
-    const api = apiKiai(loadStandaloneKiaiConfig(), { accessToken });
+    const api = apiKiai(null, { accessToken });
     const detalle = await api.consultarProceso(proceso_id);
 
     await Log.info("nohup: consulta KIAI exitosa", {

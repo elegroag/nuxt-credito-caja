@@ -241,7 +241,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-6xl px-4 py-6 sm:py-8 space-y-6">
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:py-8 space-y-6">
     <div class="flex flex-wrap items-center gap-3">
       <UButton
         variant="ghost"

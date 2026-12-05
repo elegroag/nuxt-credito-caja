@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { loggerService } from "~~/server/utils/logger.service";
+import { resolveProveedorActivo } from "~~/server/services/proveedores/resolve-proveedor.service";
 
 const Log = loggerService();
 
@@ -183,42 +184,100 @@ const mockProcess = (status: KiaiProcessStatus, id: string, body?: KiaiCreatePro
   };
 };
 
-const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => {
-  const kiai = config.kiai;
-  const isPro = kiai.env === "pro";
-  const simulation = kiai.simulation ?? kiai.env === "dev";
-  const authUrl = isPro ? KIAI_AUTH_URL.pro : KIAI_AUTH_URL.dev;
-  const apiUrl = isPro ? kiai.api_url_pro : kiai.api_url_dev;
-  const clientId = isPro ? kiai.client_id_pro : kiai.client_id_dev;
-  const clientSecret = isPro ? kiai.secret_key_pro : kiai.secret_key_dev;
-  const cacheKey = `${authUrl}|${clientId}`;
+type KiaiResolvedCtx = {
+  simulation: boolean
+  envLabel: string
+  tokenUrl: string
+  apiUrl: string
+  clientId: string
+  clientSecret: string
+  grantType: string
+  cacheKey: string
+};
 
-  if (opts?.accessToken && !tokenCache.has(cacheKey)) {
-    tokenCache.set(cacheKey, { token: opts.accessToken, expiresAt: Date.now() + DEFAULT_TOKEN_TTL_S * 1000 });
-  }
+const kiaiAuthHostFromAmbiente = (amb: string) =>
+  amb === "production" ? KIAI_AUTH_URL.pro : KIAI_AUTH_URL.dev;
+
+const apiKiai = (config?: KiaiRuntimeConfig | null, opts?: { accessToken?: string }) => {
+  const resolveCtx = async (): Promise<KiaiResolvedCtx> => {
+    if (config?.kiai) {
+      const kiai = config.kiai;
+      const isPro = kiai.env === "pro";
+      const authUrl = isPro ? KIAI_AUTH_URL.pro : KIAI_AUTH_URL.dev;
+      const apiUrl = isPro ? kiai.api_url_pro : kiai.api_url_dev;
+      const clientId = isPro ? kiai.client_id_pro : kiai.client_id_dev;
+      const clientSecret = isPro ? kiai.secret_key_pro : kiai.secret_key_dev;
+      return {
+        simulation: kiai.simulation ?? kiai.env === "dev",
+        envLabel: kiai.env,
+        tokenUrl: `${authUrl}/api/oauth/token`,
+        apiUrl,
+        clientId,
+        clientSecret,
+        grantType: kiai.grant_type || "client_credentials",
+        cacheKey: `${authUrl}|${clientId}`
+      };
+    }
+
+    const p = await resolveProveedorActivo("KIAI");
+    const tokenUrl = p.endpoint_token
+      || `${kiaiAuthHostFromAmbiente(p.ambiente)}/api/oauth/token`;
+    const clientId = p.usuario || "";
+    const clientSecret = p.password || "";
+    const simFlag = process.env.KIAI_SIMULATION;
+    const simulation = simFlag === "true"
+      ? true
+      : simFlag === "false"
+        ? false
+        : !clientId || !clientSecret;
+
+    return {
+      simulation,
+      envLabel: p.ambiente,
+      tokenUrl,
+      apiUrl: p.host,
+      clientId,
+      clientSecret,
+      grantType: "client_credentials",
+      cacheKey: `${tokenUrl}|${clientId}`
+    };
+  };
+
+  const seedAccessToken = async () => {
+    if (!opts?.accessToken) return;
+    const ctx = await resolveCtx();
+    if (!tokenCache.has(ctx.cacheKey)) {
+      tokenCache.set(ctx.cacheKey, {
+        token: opts.accessToken,
+        expiresAt: Date.now() + DEFAULT_TOKEN_TTL_S * 1000
+      });
+    }
+  };
 
   const getToken = async (force = false): Promise<string> => {
-    if (simulation) return "MOCK-TOKEN";
+    await seedAccessToken();
+    const ctx = await resolveCtx();
+    if (ctx.simulation) return "MOCK-TOKEN";
 
-    const cached = tokenCache.get(cacheKey);
+    const cached = tokenCache.get(ctx.cacheKey);
     if (!force && cached && cached.expiresAt - TOKEN_MARGIN_MS > Date.now()) {
       return cached.token;
     }
 
-    if (kiai.grant_type !== "client_credentials") {
-      throw new Error(`KIAI: grant_type "${kiai.grant_type}" no soportado; use client_credentials`);
+    if (ctx.grantType !== "client_credentials") {
+      throw new Error(`KIAI: grant_type "${ctx.grantType}" no soportado; use client_credentials`);
     }
-    if (!clientId || !clientSecret) {
-      throw new Error(`KIAI: faltan credenciales para el entorno ${kiai.env}`);
+    if (!ctx.clientId || !ctx.clientSecret) {
+      throw new Error(`KIAI: faltan credenciales en api_proveedor (${ctx.envLabel})`);
     }
 
     try {
-      const data = await httpJson<KiaiTokenResponse>(`${authUrl}/api/oauth/token`, {
+      const data = await httpJson<KiaiTokenResponse>(ctx.tokenUrl, {
         method: "POST",
         body: {
           grant_type: "client_credentials",
-          client_id: clientId,
-          client_secret: clientSecret
+          client_id: ctx.clientId,
+          client_secret: ctx.clientSecret
         }
       });
 
@@ -227,10 +286,10 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
       }
 
       const ttl = Number(data.expires_in) > 0 ? Number(data.expires_in) : DEFAULT_TOKEN_TTL_S;
-      tokenCache.set(cacheKey, { token: data.access_token, expiresAt: Date.now() + ttl * 1000 });
+      tokenCache.set(ctx.cacheKey, { token: data.access_token, expiresAt: Date.now() + ttl * 1000 });
       return data.access_token;
     } catch (e: unknown) {
-      tokenCache.delete(cacheKey);
+      tokenCache.delete(ctx.cacheKey);
       throw toKiaiError(e, "token");
     }
   };
@@ -241,12 +300,13 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
     operacion: string,
     body?: object
   ): Promise<T> => {
-    if (!apiUrl) {
-      throw new Error(`KIAI: falta la URL del servicio de firmas para el entorno ${kiai.env}`);
+    const ctx = await resolveCtx();
+    if (!ctx.apiUrl) {
+      throw new Error(`KIAI: falta host activo en api_proveedor (${ctx.envLabel})`);
     }
 
     const send = async (token: string) =>
-      httpJson<T>(`${apiUrl}${path}`, {
+      httpJson<T>(`${ctx.apiUrl.replace(/\/$/, "")}${path}`, {
         method,
         headers: { Authorization: `Bearer ${token}` },
         body
@@ -267,12 +327,13 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
   };
 
   const crearProceso = async (body: KiaiCreateProcessRequest): Promise<KiaiProcess> => {
-    if (simulation) {
+    const ctx = await resolveCtx();
+    if (ctx.simulation) {
       const proceso = mockProcess(body.isSendByEmail ? "IN_PROGRESS" : "DRAFT", `MOCK-${randomUUID()}`, body);
       Log.info("KIAI MOCK: crear proceso", {
         id: proceso.id,
         externalReference: body.externalReference,
-        signers: body.signers.map((s) => ({ email: s.email, signingOrder: s.signingOrder }))
+        signers: body.signers.map(s => ({ email: s.email, signingOrder: s.signingOrder }))
       });
       return proceso;
     }
@@ -280,7 +341,8 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
   };
 
   const consultarProceso = async (id: string): Promise<KiaiProcessDetail> => {
-    if (simulation) {
+    const ctx = await resolveCtx();
+    if (ctx.simulation) {
       Log.info("KIAI MOCK: consultar proceso", { id });
       return mockProcess("IN_PROGRESS", id);
     }
@@ -288,7 +350,8 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
   };
 
   const cancelarProceso = async (id: string): Promise<KiaiMessageResponse> => {
-    if (simulation) {
+    const ctx = await resolveCtx();
+    if (ctx.simulation) {
       Log.info("KIAI MOCK: cancelar proceso", { id });
       return { message: "Proceso cancelado correctamente. [MOCK]" };
     }
@@ -296,20 +359,21 @@ const apiKiai = (config: KiaiRuntimeConfig, opts?: { accessToken?: string }) => 
   };
 
   const descargar = async (id: string, ruta: string, operacion: string): Promise<KiaiDocumentResponse> => {
-    if (simulation) {
+    const ctx = await resolveCtx();
+    if (ctx.simulation) {
       throw new Error(`KIAI ${operacion}: no disponible en modo simulación`);
     }
     return request<KiaiDocumentResponse>("GET", `/api/SignatureProcess/${encodeURIComponent(id)}/${ruta}`, operacion);
   };
 
-  /** Solo disponible con status = COMPLETED */
   const descargarDocumentoFirmado = (id: string) => descargar(id, "document/signed", "descargar documento firmado");
-
-  // La documentación no trae ejemplo de respuesta; se asume el mismo formato que /document
   const descargarAuditoria = (id: string) => descargar(id, "audit-trail-pdf", "descargar certificado de auditoría");
 
   return {
-    simulation,
+    get simulation() {
+      // Compat: los callers que leen .simulation de forma sync solo aplica con config override.
+      return Boolean(config?.kiai?.simulation ?? (config?.kiai?.env === "dev"));
+    },
     getToken,
     crearProceso,
     consultarProceso,

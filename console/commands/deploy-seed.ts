@@ -5,7 +5,7 @@ import { ROOT } from "../paths";
 import { runTsx } from "../runner";
 import { defineCommand } from "../types";
 
-const PRIVATE_API_SEED = "prisma/seeders/api-proveedores.seed.ts";
+const PROVEEDORES_ENV = ".env.proveedores";
 const TRUNCATE_SCRIPT = "prisma/seeders/truncate-for-deploy.ts";
 const PROD_SEED_SCRIPT = "prisma/seeders/seed-production.ts";
 
@@ -37,12 +37,12 @@ export default defineCommand({
       return 1;
     }
 
-    const privateSeedPath = join(ROOT, PRIVATE_API_SEED);
-    if (!existsSync(privateSeedPath)) {
-      out.error(`Falta el seed privado: ${PRIVATE_API_SEED}`);
+    const proveedoresEnvPath = join(ROOT, PROVEEDORES_ENV);
+    if (!existsSync(proveedoresEnvPath)) {
+      out.error(`Falta ${PROVEEDORES_ENV} (credenciales del catálogo de APIs)`);
       out.line(
         color.dim(
-          "Copia la plantilla: cp prisma/seeders/api-proveedores.seed.example.ts prisma/seeders/api-proveedores.seed.ts"
+          "Copia la plantilla: cp .env.proveedores.example .env.proveedores"
         )
       );
       return 1;
