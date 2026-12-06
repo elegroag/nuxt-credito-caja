@@ -176,12 +176,9 @@
             label="Fecha de Vencimiento"
             :error="errors.fecha_vencimiento"
           >
-            <UInput
+            <DatePickerField
               v-model="form.fecha_vencimiento"
-              type="date"
-              icon="i-lucide-calendar"
-              :color="errors.fecha_vencimiento ? 'destructive' : undefined"
-              class="w-full"
+              placeholder="Seleccionar fecha"
             />
             <template #error>
               <span class="text-destructive">{{
@@ -236,6 +233,7 @@
 <script setup lang="ts">
 import { ref, reactive } from "vue";
 import { useRouter } from "vue-router";
+import DatePickerField from "~/components/shared/DatePickerField.vue";
 
 definePageMeta({
   layout: "dashboard",

@@ -3,6 +3,7 @@ import type { TableColumn } from "@nuxt/ui";
 import type { ReporteArchivoItem, ReporteSolicitanteRow } from "~~/shared/types/reports/solicitantes-reporte";
 import { ESTADOS_DISPONIBLES } from "#shared/types/admin-solicitudes";
 import { formatCurrency } from "#shared/utils/formatters";
+import DatePickerField from "~/components/shared/DatePickerField.vue";
 import { useReporteSolicitantes } from "~/composables/admin/reportes/useReporteSolicitantes";
 
 definePageMeta({
@@ -162,11 +163,19 @@ onMounted(async () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <UFormField label="Fecha desde">
-          <UInput v-model="filtros.fecha_desde" type="date" class="w-full" />
+          <DatePickerField
+            v-model="filtros.fecha_desde"
+            :max="filtros.fecha_hasta || undefined"
+            placeholder="Seleccionar fecha"
+          />
         </UFormField>
 
         <UFormField label="Fecha hasta">
-          <UInput v-model="filtros.fecha_hasta" type="date" class="w-full" />
+          <DatePickerField
+            v-model="filtros.fecha_hasta"
+            :min="filtros.fecha_desde || undefined"
+            placeholder="Seleccionar fecha"
+          />
         </UFormField>
 
         <UFormField label="Tipo documento">

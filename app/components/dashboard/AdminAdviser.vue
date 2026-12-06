@@ -25,7 +25,7 @@
           Actualizar
         </UButton>
         <UButton
-          class="bg-gradient-primary text-white shadow-sm hover:opacity-90"
+          color="primary"
           @click="router.push('/admin/solicitudes')"
         >
           <Cog6ToothIcon class="h-5 w-5 mr-2" />

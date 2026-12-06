@@ -217,6 +217,18 @@ export const modulesSeed: ModuleSeed[] = [
     permissionKeys: ["carrusel.view"]
   },
   {
+    key: "admin.pagares.formatos",
+    title: "Formatos pagaré",
+    href: "/admin/pagares/formatos",
+    icon: "i-lucide-file-stack",
+    abbr: "FP",
+    section: "Parametrización",
+    ordering: 35,
+    description: "Consulta de formatos de pagaré vigentes en KIAI",
+    permissionKeys: ["pagares.formatos.view"],
+    requiredRoles: ["administrator"]
+  },
+  {
     key: "admin.api-proveedores",
     title: "Api Proveedores",
     href: "/admin/api-proveedores",
@@ -257,6 +269,8 @@ export const routePermissionsSeed: Array<{ path_prefix: string, permissionKey: s
   { path_prefix: "/api/admin/carrusel", permissionKey: "carrusel.view", ordering: 81 },
   { path_prefix: "/admin/api-proveedores", permissionKey: "api_proveedores.view", ordering: 82 },
   { path_prefix: "/api/admin/api-proveedores", permissionKey: "api_proveedores.view", ordering: 83 },
+  { path_prefix: "/admin/pagares/formatos", permissionKey: "pagares.formatos.view", ordering: 84 },
+  { path_prefix: "/api/admin/pagares/formatos", permissionKey: "pagares.formatos.view", ordering: 85 },
   { path_prefix: "/admin", permissionKey: "system.admin", ordering: 100 },
   { path_prefix: "/api/admin", permissionKey: "system.admin", ordering: 101 }
 ];

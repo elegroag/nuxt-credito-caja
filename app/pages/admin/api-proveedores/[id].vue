@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import type { TableColumn } from "@nuxt/ui";
 import { useApi } from "~/composables/useApi";
 import { API_ENDPOINT_METODOS } from "~~/shared/types/api-proveedores";
@@ -67,6 +67,26 @@ const opcionesActivo = [
   { label: "Inactivo", value: false }
 ];
 
+const filtroBusqueda = ref("");
+const filtroMetodo = ref<string>("all");
+const filtroEstado = ref<"all" | "activo" | "inactivo">("all");
+const paginacion = ref({ page: 1, limit: 10 });
+
+const opcionesFiltroMetodo = [
+  { label: "Todos los métodos", value: "all" },
+  ...opcionesMetodo
+];
+const opcionesFiltroEstado = [
+  { label: "Todos los estados", value: "all" },
+  { label: "Activo", value: "activo" },
+  { label: "Inactivo", value: "inactivo" }
+];
+const opcionesLimite = [
+  { label: "10 / pág.", value: 10 },
+  { label: "20 / pág.", value: 20 },
+  { label: "50 / pág.", value: 50 }
+];
+
 const columns: TableColumn<EndpointRow>[] = [
   { accessorKey: "codigo", header: "Código" },
   { accessorKey: "nombre", header: "Nombre" },
@@ -79,6 +99,92 @@ const columns: TableColumn<EndpointRow>[] = [
 const titulo = computed(() => proveedor.value?.nombre || "Detalle proveedor");
 const modalTitle = computed(() => (editingEndpoint.value ? "Editar endpoint" : "Nuevo endpoint"));
 const proveedorId = computed(() => Number(route.params.id));
+
+const endpointsFiltrados = computed(() => {
+  const rows = proveedor.value?.endpoints ?? [];
+  const q = filtroBusqueda.value.trim().toLowerCase();
+
+  return rows.filter((ep) => {
+    if (filtroMetodo.value !== "all" && ep.metodo !== filtroMetodo.value) return false;
+    if (filtroEstado.value === "activo" && !ep.activo) return false;
+    if (filtroEstado.value === "inactivo" && ep.activo) return false;
+    if (!q) return true;
+    return (
+      ep.codigo.toLowerCase().includes(q)
+      || ep.nombre.toLowerCase().includes(q)
+      || ep.url.toLowerCase().includes(q)
+    );
+  });
+});
+
+const totalFiltrado = computed(() => endpointsFiltrados.value.length);
+
+const offsetEndpoints = computed(
+  () => (paginacion.value.page - 1) * paginacion.value.limit
+);
+
+const endpointsPagina = computed(() => {
+  const start = offsetEndpoints.value;
+  return endpointsFiltrados.value.slice(start, start + paginacion.value.limit);
+});
+
+const resumenEndpoints = computed(() => {
+  const total = proveedor.value?.endpoints.length ?? 0;
+  const filtrado = totalFiltrado.value;
+  if (total === 0) return "0 endpoints";
+  if (filtrado === total) {
+    return `${total} endpoint${total === 1 ? "" : "s"}`;
+  }
+  return `${filtrado} de ${total} endpoints`;
+});
+
+const rangoEndpoints = computed(() => {
+  const total = totalFiltrado.value;
+  if (total === 0) return "Mostrando 0 de 0";
+  const from = offsetEndpoints.value + 1;
+  const to = Math.min(offsetEndpoints.value + endpointsPagina.value.length, total);
+  return `Mostrando ${from}–${to} de ${total}`;
+});
+
+const hayFiltrosActivos = computed(
+  () =>
+    filtroBusqueda.value.trim() !== ""
+    || filtroMetodo.value !== "all"
+    || filtroEstado.value !== "all"
+);
+
+const resetPaginaEndpoints = () => {
+  paginacion.value.page = 1;
+};
+
+const limpiarFiltrosEndpoints = () => {
+  filtroBusqueda.value = "";
+  filtroMetodo.value = "all";
+  filtroEstado.value = "all";
+  resetPaginaEndpoints();
+};
+
+const irAPaginaEndpoints = (page: number) => {
+  paginacion.value.page = page;
+};
+
+watch([filtroBusqueda, filtroMetodo, filtroEstado], () => {
+  resetPaginaEndpoints();
+});
+
+watch(
+  () => paginacion.value.limit,
+  () => {
+    resetPaginaEndpoints();
+  }
+);
+
+watch(totalFiltrado, (total) => {
+  const maxPage = Math.max(1, Math.ceil(total / paginacion.value.limit) || 1);
+  if (paginacion.value.page > maxPage) {
+    paginacion.value.page = maxPage;
+  }
+});
 
 const parseJsonField = (
   text: string,
@@ -340,9 +446,7 @@ onMounted(() => {
             <div>
               <h2 class="text-base font-semibold">Endpoints</h2>
               <p class="text-sm text-muted-foreground">
-                {{ proveedor.endpoints.length }} endpoint{{
-                  proveedor.endpoints.length === 1 ? "" : "s"
-                }}
+                {{ resumenEndpoints }}
               </p>
             </div>
             <UButton color="primary" icon="i-lucide-plus" @click="openCreateEndpoint">
@@ -357,39 +461,132 @@ onMounted(() => {
         >
           Este proveedor no tiene endpoints. Crea el primero.
         </div>
-        <UTable v-else :data="proveedor.endpoints" :columns="columns" class="w-full">
-          <template #metodo-cell="{ row }">
-            <UBadge color="primary" variant="subtle">
-              {{ row.original.metodo }}
-            </UBadge>
-          </template>
-          <template #url-cell="{ row }">
-            <span class="font-mono text-xs break-all">{{ row.original.url }}</span>
-          </template>
-          <template #activo-cell="{ row }">
-            <UBadge :color="row.original.activo ? 'success' : 'neutral'" variant="subtle">
-              {{ row.original.activo ? "Activo" : "Inactivo" }}
-            </UBadge>
-          </template>
-          <template #acciones-cell="{ row }">
-            <div class="flex justify-end gap-2">
-              <UButton
-                size="sm"
-                color="neutral"
-                variant="ghost"
-                icon="i-lucide-pencil"
-                @click="openEditEndpoint(row.original)"
+        <template v-else>
+          <div
+            class="flex flex-col gap-3 border-b border-default px-4 sm:px-6 py-3 sm:flex-row sm:flex-wrap sm:items-end"
+          >
+            <UFormField
+              label="Buscar"
+              class="w-full sm:flex-1 sm:min-w-[14rem]"
+            >
+              <UInput
+                v-model="filtroBusqueda"
+                icon="i-lucide-search"
+                placeholder="Código, nombre o URL…"
+                class="w-full"
               />
-              <UButton
-                size="sm"
-                color="error"
-                variant="ghost"
-                icon="i-lucide-trash-2"
-                @click="openDeleteEndpoint(row.original)"
+            </UFormField>
+            <UFormField
+              label="Método"
+              class="w-full sm:w-44"
+            >
+              <USelect
+                v-model="filtroMetodo"
+                :items="opcionesFiltroMetodo"
+                value-key="value"
+                label-key="label"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Estado"
+              class="w-full sm:w-44"
+            >
+              <USelect
+                v-model="filtroEstado"
+                :items="opcionesFiltroEstado"
+                value-key="value"
+                label-key="label"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Por página"
+              class="w-full sm:w-36"
+            >
+              <USelect
+                v-model.number="paginacion.limit"
+                :items="opcionesLimite"
+                value-key="value"
+                label-key="label"
+                class="w-full"
+              />
+            </UFormField>
+            <UButton
+              v-if="hayFiltrosActivos"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-x"
+              label="Limpiar"
+              class="sm:mb-0.5"
+              @click="limpiarFiltrosEndpoints"
+            />
+          </div>
+
+          <div
+            v-if="totalFiltrado === 0"
+            class="py-10 text-center text-sm text-muted-foreground"
+          >
+            Ningún endpoint coincide con los filtros.
+            <button
+              type="button"
+              class="ml-1 text-primary hover:underline"
+              @click="limpiarFiltrosEndpoints"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+          <template v-else>
+            <UTable
+              :data="endpointsPagina"
+              :columns="columns"
+              class="w-full"
+            >
+              <template #metodo-cell="{ row }">
+                <UBadge color="primary" variant="subtle">
+                  {{ row.original.metodo }}
+                </UBadge>
+              </template>
+              <template #url-cell="{ row }">
+                <span class="font-mono text-xs break-all">{{ row.original.url }}</span>
+              </template>
+              <template #activo-cell="{ row }">
+                <UBadge :color="row.original.activo ? 'success' : 'neutral'" variant="subtle">
+                  {{ row.original.activo ? "Activo" : "Inactivo" }}
+                </UBadge>
+              </template>
+              <template #acciones-cell="{ row }">
+                <div class="flex justify-end gap-2">
+                  <UButton
+                    size="sm"
+                    color="neutral"
+                    variant="ghost"
+                    icon="i-lucide-pencil"
+                    @click="openEditEndpoint(row.original)"
+                  />
+                  <UButton
+                    size="sm"
+                    color="error"
+                    variant="ghost"
+                    icon="i-lucide-trash-2"
+                    @click="openDeleteEndpoint(row.original)"
+                  />
+                </div>
+              </template>
+            </UTable>
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-default">
+              <p class="text-xs text-muted-foreground">
+                {{ rangoEndpoints }}
+              </p>
+              <UPagination
+                :page="paginacion.page"
+                :items-per-page="paginacion.limit"
+                :total="totalFiltrado"
+                @update:page="irAPaginaEndpoints"
               />
             </div>
           </template>
-        </UTable>
+        </template>
       </UPageCard>
     </template>
 

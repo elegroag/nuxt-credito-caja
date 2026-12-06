@@ -176,6 +176,92 @@ export const PROVEEDORES_CATALOG: ApiProveedorCatalog[] = [
         url: "/api/SignatureProcess/{id}/audit-trail-pdf",
         metodo: "GET",
         params: { id: "string" }
+      },
+      // API Pagarés v1 (/api/v1/pagares) — scopes pagares.consultar|emitir|llenar
+      get("pagares_formatos", "Listar formatos de pagaré", "/api/v1/pagares/formatos"),
+      {
+        codigo: "pagares_formato",
+        nombre: "Detalle de formato de pagaré",
+        url: "/api/v1/pagares/formatos/{formatoId}",
+        metodo: "GET",
+        params: { formatoId: "string" }
+      },
+      {
+        codigo: "pagares_emitir",
+        nombre: "Emitir pagaré (enviar a firma)",
+        url: "/api/v1/pagares",
+        metodo: "POST",
+        body_estructura: {
+          formatoId: "string",
+          referencia: "string",
+          nombre: "string?",
+          enviarPorCorreo: "boolean?",
+          firmantes: [
+            {
+              casilla: "deudor|codeudor_*",
+              nombre: "string",
+              apellido: "string?",
+              correo: "string",
+              documento: "string?",
+              celular: "string?"
+            }
+          ]
+        }
+      },
+      {
+        codigo: "pagares_listar",
+        nombre: "Listar pagarés",
+        url: "/api/v1/pagares",
+        metodo: "GET",
+        params: {
+          $top: "number?",
+          $skip: "number?",
+          estado: "EN_FIRMA|FIRMADO_EN_BLANCO|LLENADO|ANULADO|PAGADO|CANCELADO?",
+          buscar: "string?"
+        }
+      },
+      {
+        codigo: "pagares_por_referencia",
+        nombre: "Consultar pagaré por referencia",
+        url: "/api/v1/pagares/por-referencia/{referencia}",
+        metodo: "GET",
+        params: { referencia: "string" }
+      },
+      {
+        codigo: "pagares_detalle",
+        nombre: "Detalle de pagaré",
+        url: "/api/v1/pagares/{id}",
+        metodo: "GET",
+        params: { id: "string" }
+      },
+      {
+        codigo: "pagares_pdf",
+        nombre: "Descargar PDF vigente del pagaré",
+        url: "/api/v1/pagares/{id}/pdf",
+        metodo: "GET",
+        params: { id: "string" }
+      },
+      {
+        codigo: "pagares_llenado",
+        nombre: "Llenar espacios en blanco del pagaré",
+        url: "/api/v1/pagares/{id}/llenado",
+        metodo: "POST",
+        params: { id: "string" },
+        body_estructura: {
+          campos: { "<clave>": "string" },
+          tablas: [{ clave: "string", filas: [{ "<columna>": "string" }] }]
+        }
+      },
+      {
+        codigo: "pagares_cierre",
+        nombre: "Cerrar pagaré (PAGADO o CANCELADO)",
+        url: "/api/v1/pagares/{id}/cierre",
+        metodo: "POST",
+        params: { id: "string" },
+        body_estructura: {
+          motivo: "PAGADO|CANCELADO",
+          observacion: "string?"
+        }
       }
     ]
   },
