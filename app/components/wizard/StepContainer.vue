@@ -2,31 +2,34 @@
   <div class="grid gap-6">
     <slot />
 
-    <div class="flex items-center justify-end gap-3 border-t border-border pt-4">
-      <UButton
-        v-if="showPrev"
-        variant="outline"
-        type="button"
-        :disabled="currentStep === 0"
-        @click="$emit('prev')"
-      >
-        <ChevronLeft class="mr-2 h-4 w-4" />
-        Anterior
-      </UButton>
-
-      <UButton v-if="isLastStep" type="button" :loading="loading" @click="$emit('submit')">
-        <Send class="mr-2 h-4 w-4" />
-        Guardar solicitud
-      </UButton>
-
-      <div v-else class="flex flex-col items-end gap-1">
-        <UButton type="button" :disabled="isStepBloqueado" @click="$emit('next')">
-          <span>Continuar</span>
-          <ChevronRight class="ml-2 h-4 w-4" />
+    <div class="flex items-start justify-between gap-3 border-t border-border pt-4">
+      <div>
+        <UButton
+          v-if="showPrev"
+          variant="outline"
+          type="button"
+          :disabled="currentStep === 0"
+          @click="$emit('prev')"
+        >
+          <ChevronLeft class="mr-2 h-4 w-4" />
+          Anterior
         </UButton>
-        <span v-if="isStepBloqueado" class="text-xs text-destructive font-medium">
-          {{ mensajeBloqueo }}
-        </span>
+      </div>
+
+      <div class="flex flex-col items-end gap-1">
+        <UButton v-if="isLastStep" type="button" :loading="loading" @click="$emit('submit')">
+          <Send class="mr-2 h-4 w-4" />
+          Guardar solicitud
+        </UButton>
+        <template v-else>
+          <UButton type="button" :disabled="isStepBloqueado" @click="$emit('next')">
+            <span>Continuar</span>
+            <ChevronRight class="ml-2 h-4 w-4" />
+          </UButton>
+          <span v-if="isStepBloqueado" class="text-xs text-destructive font-medium">
+            {{ mensajeBloqueo }}
+          </span>
+        </template>
       </div>
     </div>
   </div>

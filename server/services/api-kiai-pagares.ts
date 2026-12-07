@@ -7,6 +7,7 @@ import { KIAI_AUTH_URL } from "~~/server/services/api-kiai";
 import { loggerService } from "~~/server/utils/logger.service";
 import type {
   KiaiPagareDetalle,
+  KiaiPagareEmitirPayload,
   KiaiPagareFormatoDetalle,
   KiaiPagareFormatoResumen,
   KiaiPagareResumen,
@@ -312,12 +313,62 @@ const apiKiaiPagares = () => {
     };
   };
 
+  const postJson = async <T>(
+    url: string,
+    body: unknown,
+    operacion: string
+  ): Promise<{ data: T; status: number }> => {
+    const send = async (token: string) => {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await parseResponseBody(response);
+      if (!response.ok) {
+        throw createKiaiError(operacion, response.status, data, response.statusText);
+      }
+      return { data: data as T, status: response.status };
+    };
+
+    try {
+      return await send(await getToken());
+    } catch (e: unknown) {
+      const status = (e as { statusCode?: number })?.statusCode;
+      if (status === 401) {
+        return await send(await getToken(true));
+      }
+      Log.error(`KIAI Pagarés ${operacion} falló`, e);
+      throw e;
+    }
+  };
+
+  const emitirPagare = async (
+    payload: KiaiPagareEmitirPayload
+  ): Promise<{ pagare: KiaiPagareDetalle; idempotente: boolean }> => {
+    const ctx = await resolveContext();
+    const ep = endpointByCodigo(ctx.proveedor, "pagares_emitir");
+    const path = ep?.url || "/api/v1/pagares";
+    const url = joinProveedorUrl(ctx.proveedor.host, path);
+
+    const { data, status } = await postJson<KiaiPagareDetalle>(url, payload, "emitirPagare");
+    return {
+      pagare: data,
+      idempotente: status === 200
+    };
+  };
+
   return {
     listarFormatos,
     obtenerFormato,
     listarPagares,
     obtenerPagare,
-    descargarPdfPagare
+    descargarPdfPagare,
+    emitirPagare
   };
 };
 

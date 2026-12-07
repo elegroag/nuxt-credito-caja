@@ -3,21 +3,17 @@
     <UCard class="border-border/50 bg-muted/10 shadow-none">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
-          <UIcon
-            name="i-lucide-file-signature"
-            class="w-5 h-5 text-primary"
-          />
+          <UIcon name="i-lucide-file-signature" class="w-5 h-5 text-primary" />
         </div>
         <div class="min-w-0 space-y-2">
-          <h3 class="text-sm font-semibold text-foreground">
-            Codeudores requeridos
-          </h3>
+          <h3 class="text-sm font-semibold text-foreground">Codeudores requeridos</h3>
           <p class="text-sm text-muted-foreground">
             Debes asignar
             <span class="font-semibold text-foreground">{{ codeudoresRequeridos }}</span>
-            codeudor{{ codeudoresRequeridos === 1 ? "" : "es" }} autorizado{{ codeudoresRequeridos === 1 ? "" : "s" }}
-            para esta solicitud.
-            Seleccionados:
+            codeudor{{ codeudoresRequeridos === 1 ? "" : "es" }} autorizado{{
+              codeudoresRequeridos === 1 ? "" : "s"
+            }}
+            para esta solicitud. Seleccionados:
             <span class="font-semibold text-foreground">{{ seleccionados.length }}</span>
             /
             {{ codeudoresRequeridos }}
@@ -44,10 +40,7 @@
       >
         Aún no has asignado codeudores.
       </div>
-      <div
-        v-else
-        class="space-y-2"
-      >
+      <div v-else class="space-y-2">
         <UCard
           v-for="item in seleccionados"
           :key="item.vinculo_id"
@@ -62,12 +55,7 @@
                 {{ item.tipo_documento }} {{ item.numero_documento }} · {{ item.email }}
               </p>
             </div>
-            <UButton
-              variant="ghost"
-              color="error"
-              size="sm"
-              @click="quitar(item.vinculo_id)"
-            >
+            <UButton variant="ghost" color="error" size="sm" @click="quitar(item.vinculo_id)">
               Quitar
             </UButton>
           </div>
@@ -92,12 +80,7 @@
           >
             Actualizar
           </UButton>
-          <UButton
-            color="primary"
-            size="sm"
-            icon="i-lucide-user-plus"
-            @click="abrirModalNuevo"
-          >
+          <UButton color="primary" size="sm" icon="i-lucide-user-plus" @click="abrirModalNuevo">
             Agregar nuevo codeudor
           </UButton>
         </div>
@@ -117,22 +100,16 @@
         <span class="font-medium text-foreground">Agregar nuevo codeudor</span>
         o autoriza pendientes en Mis codeudores.
       </div>
-      <div
-        v-else
-        class="space-y-2"
-      >
-        <UCard
-          v-for="v in autorizadosDisponibles"
-          :key="v.id"
-          class="border-border/50 shadow-none"
-        >
+      <div v-else class="space-y-2">
+        <UCard v-for="v in autorizadosDisponibles" :key="v.id" class="border-border/50 shadow-none">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <p class="font-medium text-foreground">
                 {{ v.codeudor.full_name || v.codeudor.username }}
               </p>
               <p class="text-sm text-muted-foreground">
-                {{ v.codeudor.tipo_documento }} {{ v.codeudor.numero_documento }} · {{ v.codeudor.email }}
+                {{ v.codeudor.tipo_documento }} {{ v.codeudor.numero_documento }} ·
+                {{ v.codeudor.email }}
               </p>
             </div>
             <UButton
@@ -157,24 +134,9 @@
     >
       <template #body>
         <div class="space-y-4">
-          <UAlert
-            v-if="gestionError"
-            color="error"
-            variant="subtle"
-            :title="gestionError"
-          />
-          <UAlert
-            v-if="infoMessage"
-            color="info"
-            variant="subtle"
-            :title="infoMessage"
-          />
-          <UAlert
-            v-if="gestionSuccess"
-            color="success"
-            variant="subtle"
-            :title="gestionSuccess"
-          />
+          <UAlert v-if="gestionError" color="error" variant="subtle" :title="gestionError" />
+          <UAlert v-if="infoMessage" color="info" variant="subtle" :title="infoMessage" />
+          <UAlert v-if="gestionSuccess" color="success" variant="subtle" :title="gestionSuccess" />
 
           <template v-if="hallazgoAutorizado">
             <p class="text-sm text-muted-foreground">
@@ -194,35 +156,19 @@
                 />
               </UFormField>
               <UFormField label="Número documento">
-                <UInput
-                  v-model="formNuevo.numero_documento"
-                  class="w-full"
-                />
+                <UInput v-model="formNuevo.numero_documento" class="w-full" />
               </UFormField>
               <UFormField label="Nombres">
-                <UInput
-                  v-model="formNuevo.nombres"
-                  class="w-full"
-                />
+                <UInput v-model="formNuevo.nombres" class="w-full" />
               </UFormField>
               <UFormField label="Apellidos">
-                <UInput
-                  v-model="formNuevo.apellidos"
-                  class="w-full"
-                />
+                <UInput v-model="formNuevo.apellidos" class="w-full" />
               </UFormField>
               <UFormField label="Correo electrónico">
-                <UInput
-                  v-model="formNuevo.email"
-                  type="email"
-                  class="w-full"
-                />
+                <UInput v-model="formNuevo.email" type="email" class="w-full" />
               </UFormField>
               <UFormField label="Teléfono">
-                <UInput
-                  v-model="formNuevo.phone"
-                  class="w-full"
-                />
+                <UInput v-model="formNuevo.phone" class="w-full" />
               </UFormField>
             </div>
           </template>
@@ -232,11 +178,14 @@
               Ingresa el código de 6 dígitos enviado al correo del codeudor.
             </p>
             <UFormField label="Código de autorización">
-              <UInput
-                v-model="codigo"
-                placeholder="Código"
-                class="w-full"
-                maxlength="6"
+              <UPinInput
+                v-model="codigoDigits"
+                :length="6"
+                type="number"
+                otp
+                placeholder="○"
+                autofocus
+                size="lg"
               />
             </UFormField>
           </template>
@@ -245,11 +194,7 @@
 
       <template #footer>
         <div class="flex justify-end gap-3 w-full">
-          <UButton
-            v-if="hallazgoAutorizado"
-            color="primary"
-            @click="cerrarModalHallazgo"
-          >
+          <UButton v-if="hallazgoAutorizado" color="primary" @click="cerrarModalHallazgo">
             Entendido
           </UButton>
           <template v-else>
@@ -261,20 +206,10 @@
             >
               Cancelar
             </UButton>
-            <UButton
-              v-if="!pendingConfirmId"
-              color="primary"
-              :loading="loading"
-              @click="onCrear"
-            >
+            <UButton v-if="!pendingConfirmId" color="primary" :loading="loading" @click="onCrear">
               Registrar y enviar código
             </UButton>
-            <UButton
-              v-else
-              color="primary"
-              :loading="confirming"
-              @click="onConfirmar"
-            >
+            <UButton v-else color="primary" :loading="confirming" @click="onConfirmar">
               Confirmar autorización
             </UButton>
             <UButton
@@ -302,9 +237,9 @@ import {
 } from "~/composables/codeudor/useGestionCodeudores";
 
 const props = defineProps<{
-  form: SolicitudCreditoPayload
-  codeudoresRequeridos: number
-  errors?: Record<string, string>
+  form: SolicitudCreditoPayload;
+  codeudoresRequeridos: number;
+  errors?: Record<string, string>;
 }>();
 
 const tiposDocumento = [
@@ -333,19 +268,34 @@ const {
   reenviar
 } = useGestionCodeudores();
 
+/** Puente string ↔ array para UPinInput (soporta pegado del código completo). */
+const codigoDigits = computed({
+  get: (): string[] => {
+    const digits = String(codigo.value || "")
+      .replace(/\D/g, "")
+      .slice(0, 6)
+      .split("");
+    while (digits.length < 6) digits.push("");
+    return digits;
+  },
+  set: (value: Array<string | number> | undefined) => {
+    codigo.value = (value || [])
+      .map((v) => String(v ?? ""))
+      .join("")
+      .replace(/\D/g, "")
+      .slice(0, 6);
+  }
+});
+
 const seleccionados = computed(() => props.form.codeudores_asignados ?? []);
 
 const idsSeleccionados = computed(() => new Set(seleccionados.value.map((c) => c.vinculo_id)));
 
 const autorizadosDisponibles = computed(() =>
-  vinculos.value.filter(
-    (v) => v.estado === "autorizado" && !idsSeleccionados.value.has(v.id)
-  )
+  vinculos.value.filter((v) => v.estado === "autorizado" && !idsSeleccionados.value.has(v.id))
 );
 
-const puedeAgregarMas = computed(
-  () => seleccionados.value.length < props.codeudoresRequeridos
-);
+const puedeAgregarMas = computed(() => seleccionados.value.length < props.codeudoresRequeridos);
 
 const modalTitle = computed(() => {
   if (hallazgoAutorizado.value) return "Codeudor ya vinculado";
@@ -443,9 +393,7 @@ const onConfirmar = async () => {
 
   await listar();
 
-  const vinculo = vinculos.value.find(
-    (v) => v.id === vinculoId && v.estado === "autorizado"
-  );
+  const vinculo = vinculos.value.find((v) => v.id === vinculoId && v.estado === "autorizado");
   if (vinculo && puedeAgregarMas.value) {
     asignar(vinculo);
   }
@@ -460,8 +408,8 @@ onMounted(() => {
     props.form.codeudores_asignados = [];
   }
   if (
-    props.codeudoresRequeridos > 0
-    && Number(props.form.linea_credito?.codeudores ?? 0) !== props.codeudoresRequeridos
+    props.codeudoresRequeridos > 0 &&
+    Number(props.form.linea_credito?.codeudores ?? 0) !== props.codeudoresRequeridos
   ) {
     props.form.linea_credito.codeudores = props.codeudoresRequeridos;
   }

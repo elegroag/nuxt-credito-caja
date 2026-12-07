@@ -98,6 +98,27 @@ model procesos_firma {
   @@index([estado], map: "procesos_firma_estado_index")
 }
 
+model pagares_emitidos {
+  id                  BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  solicitud_id        String              @db.VarChar(20)
+  kiai_pagare_id      String              @unique(map: "pagares_emitidos_kiai_pagare_id_unique") @db.VarChar(64)
+  referencia          String              @unique(map: "pagares_emitidos_referencia_unique") @db.VarChar(100)
+  formato_id          String              @db.VarChar(64)
+  formato_nombre      String?             @db.VarChar(255)
+  estado              String              @db.VarChar(40)
+  numero              Int?
+  nombre              String?             @db.VarChar(255)
+  metodo_firma        String?             @db.VarChar(40)
+  respuesta           Json?
+  emitido_por         String?             @db.VarChar(100)
+  created_at          DateTime?           @db.Timestamp(0)
+  updated_at          DateTime?           @db.Timestamp(0)
+  solicitudes_credito solicitudes_credito @relation(fields: [solicitud_id], references: [numero_solicitud], onDelete: Cascade, onUpdate: NoAction, map: "pagares_emitidos_solicitud_id_foreign")
+
+  @@index([solicitud_id], map: "pagares_emitidos_solicitud_id_index")
+  @@index([estado], map: "pagares_emitidos_estado_index")
+}
+
 model firmantes_solicitud {
   id                  BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
   solicitud_id        String              @db.VarChar(20)
@@ -434,6 +455,7 @@ model solicitudes_credito {
   numero_comprobante    String?                 @db.VarChar(20)
   firmar_anexos         firmar_anexos[]
   firmantes_solicitud   firmantes_solicitud[]
+  pagares_emitidos      pagares_emitidos[]
   pdfs_generados        pdfs_generados?
   procesos_firma        procesos_firma[]
   solicitud_documentos  solicitud_documentos[]

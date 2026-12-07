@@ -121,3 +121,43 @@ export const KIAI_PAGARE_ESTADOS: { value: KiaiPagareEstado; label: string }[] =
   { value: "PAGADO", label: "Pagado" },
   { value: "CANCELADO", label: "Cancelado" }
 ];
+
+export const KIAI_PAGARE_ESTADOS_VIGENTES: KiaiPagareEstado[] = [
+  "EN_FIRMA",
+  "FIRMADO_EN_BLANCO",
+  "LLENADO"
+];
+
+export interface KiaiPagareEmitirFirmante {
+  casilla: string;
+  nombre: string;
+  apellido?: string;
+  correo: string;
+  documento?: string;
+  celular?: string;
+}
+
+export interface KiaiPagareEmitirPayload {
+  formatoId: string;
+  referencia: string;
+  nombre?: string;
+  enviarPorCorreo?: boolean;
+  firmantes: KiaiPagareEmitirFirmante[];
+}
+
+export interface PagareEmitidoLocal {
+  id: string;
+  solicitud_id: string;
+  kiai_pagare_id: string;
+  referencia: string;
+  formato_id: string;
+  formato_nombre: string | null;
+  estado: KiaiPagareEstado;
+  numero: number | null;
+  nombre: string | null;
+  metodo_firma: string | null;
+  emitido_por: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  respuesta?: KiaiPagareDetalle | null;
+}
