@@ -49,7 +49,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   "/admin/configuraciones": ["administrator"],
   "/admin/contenido": ["administrator"],
   "/admin/carrusel": ["administrator"],
-  "/admin/pagares/formatos": ["administrator"]
+  "/admin/pagares/formatos": ["administrator"],
+  "/admin/pagares": ["administrator", "adviser"]
 };
 
 export const isAuthExcludedRoute = (path: string): boolean => {

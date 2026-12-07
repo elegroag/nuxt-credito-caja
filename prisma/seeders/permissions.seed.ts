@@ -28,6 +28,7 @@ export const permissions = [
   { key: "api_proveedores.view", etiqueta: "Ver API proveedores", descripcion: "Ver catálogo de APIs externas y endpoints" },
   { key: "api_proveedores.manage", etiqueta: "Gestionar API proveedores", descripcion: "Crear y editar proveedores y endpoints" },
   { key: "pagares.formatos.view", etiqueta: "Ver formatos de pagaré", descripcion: "Consultar formatos de pagaré vigentes en KIAI" },
+  { key: "pagares.view", etiqueta: "Ver pagarés", descripcion: "Listar y consultar pagarés emitidos en KIAI" },
   { key: "responsabilidades.view", etiqueta: "Ver contratos", descripcion: "Ver responsabilidades/contratos" },
   { key: "codeudores.manage", etiqueta: "Gestionar codeudores", descripcion: "Administrar vínculos de codeudores" },
   { key: "firma_digital", etiqueta: "Firma digital", descripcion: "Participar en firma digital" },
@@ -65,6 +66,7 @@ export const rolePermissionMap: Record<string, string[]> = {
     "api_proveedores.view",
     "api_proveedores.manage",
     "pagares.formatos.view",
+    "pagares.view",
     "responsabilidades.view",
     "codeudores.manage",
     "firma_digital",
@@ -83,6 +85,7 @@ export const rolePermissionMap: Record<string, string[]> = {
     "firmas.manage",
     "convenios.view",
     "convenios.manage",
+    "pagares.view",
     "simulador.view"
   ],
   user_empresa: [
@@ -122,6 +125,7 @@ export const rolePermissionMap: Record<string, string[]> = {
     "reportes.view",
     "firmas.view",
     "convenios.view",
+    "pagares.view",
     "firma_digital",
     "simulador.view"
   ]

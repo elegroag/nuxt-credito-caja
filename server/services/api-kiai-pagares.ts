@@ -6,8 +6,12 @@ import {
 import { KIAI_AUTH_URL } from "~~/server/services/api-kiai";
 import { loggerService } from "~~/server/utils/logger.service";
 import type {
+  KiaiPagareDetalle,
   KiaiPagareFormatoDetalle,
-  KiaiPagareFormatoResumen
+  KiaiPagareFormatoResumen,
+  KiaiPagareResumen,
+  KiaiPagaresListarParams,
+  KiaiPagaresListarResult
 } from "~~/shared/types/kiai-pagares";
 
 const Log = loggerService();
@@ -166,6 +170,36 @@ const apiKiaiPagares = () => {
     }
   };
 
+  const getBinary = async (url: string, operacion: string): Promise<{ buffer: Buffer; contentType: string }> => {
+    const send = async (token: string) => {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/pdf",
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (!response.ok) {
+        const data = await parseResponseBody(response);
+        throw createKiaiError(operacion, response.status, data, response.statusText);
+      }
+      const arrayBuffer = await response.arrayBuffer();
+      const contentType = response.headers.get("content-type") || "application/pdf";
+      return { buffer: Buffer.from(arrayBuffer), contentType };
+    };
+
+    try {
+      return await send(await getToken());
+    } catch (e: unknown) {
+      const status = (e as { statusCode?: number })?.statusCode;
+      if (status === 401) {
+        return await send(await getToken(true));
+      }
+      Log.error(`KIAI Pagarés ${operacion} falló`, e);
+      throw e;
+    }
+  };
+
   const listarFormatos = async (forceRefresh = false): Promise<KiaiPagareFormatoResumen[]> => {
     const ctx = await resolveContext();
     const cached = formatosListCache.get(ctx.cacheKey);
@@ -215,9 +249,75 @@ const apiKiaiPagares = () => {
     return data;
   };
 
+  const listarPagares = async (params: KiaiPagaresListarParams = {}): Promise<KiaiPagaresListarResult> => {
+    const ctx = await resolveContext();
+    const ep = endpointByCodigo(ctx.proveedor, "pagares_listar");
+    const path = ep?.url || "/api/v1/pagares";
+    const base = joinProveedorUrl(ctx.proveedor.host, path);
+
+    const top = Math.min(100, Math.max(1, Number(params.top) || 20));
+    const skip = Math.max(0, Number(params.skip) || 0);
+    const query = new URLSearchParams();
+    query.set("$top", String(top));
+    query.set("$skip", String(skip));
+    if (params.estado?.trim()) query.set("estado", params.estado.trim());
+    if (params.buscar?.trim()) query.set("buscar", params.buscar.trim());
+
+    const url = `${base}?${query.toString()}`;
+    const data = await getJson<KiaiPagaresListarResult | KiaiPagareResumen[]>(url, "listarPagares");
+
+    if (Array.isArray(data)) {
+      return { value: data, count: data.length };
+    }
+
+    const value = Array.isArray(data?.value) ? data.value : [];
+    const count = typeof data?.count === "number" ? data.count : value.length;
+    return { value, count };
+  };
+
+  const obtenerPagare = async (pagareId: string): Promise<KiaiPagareDetalle> => {
+    const id = pagareId.trim();
+    if (!id) {
+      throw createKiaiError("obtenerPagare", 400, null, "ID de pagaré requerido");
+    }
+
+    const ctx = await resolveContext();
+    const ep = endpointByCodigo(ctx.proveedor, "pagares_detalle");
+    const template = ep?.url || "/api/v1/pagares/{id}";
+    const path = template.replace("{id}", encodeURIComponent(id));
+    const url = joinProveedorUrl(ctx.proveedor.host, path);
+
+    return await getJson<KiaiPagareDetalle>(url, "obtenerPagare");
+  };
+
+  const descargarPdfPagare = async (
+    pagareId: string
+  ): Promise<{ buffer: Buffer; contentType: string; filename: string }> => {
+    const id = pagareId.trim();
+    if (!id) {
+      throw createKiaiError("descargarPdfPagare", 400, null, "ID de pagaré requerido");
+    }
+
+    const ctx = await resolveContext();
+    const ep = endpointByCodigo(ctx.proveedor, "pagares_pdf");
+    const template = ep?.url || "/api/v1/pagares/{id}/pdf";
+    const path = template.replace("{id}", encodeURIComponent(id));
+    const url = joinProveedorUrl(ctx.proveedor.host, path);
+
+    const { buffer, contentType } = await getBinary(url, "descargarPdfPagare");
+    return {
+      buffer,
+      contentType,
+      filename: `pagare-${id}.pdf`
+    };
+  };
+
   return {
     listarFormatos,
-    obtenerFormato
+    obtenerFormato,
+    listarPagares,
+    obtenerPagare,
+    descargarPdfPagare
   };
 };
 

@@ -104,6 +104,17 @@ export const modulesSeed: ModuleSeed[] = [
     permissionKeys: ["firmas.view"]
   },
   {
+    key: "admin.pagares",
+    title: "Pagarés",
+    href: "/admin/pagares",
+    icon: "i-lucide-scroll-text",
+    abbr: "PG",
+    section: "Administración",
+    ordering: 15,
+    description: "Consulta de pagarés emitidos en KIAI",
+    permissionKeys: ["pagares.view"]
+  },
+  {
     key: "admin.solicitudes",
     title: "Solicitudes",
     href: "/admin/solicitudes",
@@ -271,6 +282,8 @@ export const routePermissionsSeed: Array<{ path_prefix: string, permissionKey: s
   { path_prefix: "/api/admin/api-proveedores", permissionKey: "api_proveedores.view", ordering: 83 },
   { path_prefix: "/admin/pagares/formatos", permissionKey: "pagares.formatos.view", ordering: 84 },
   { path_prefix: "/api/admin/pagares/formatos", permissionKey: "pagares.formatos.view", ordering: 85 },
+  { path_prefix: "/admin/pagares", permissionKey: "pagares.view", ordering: 86 },
+  { path_prefix: "/api/admin/pagares", permissionKey: "pagares.view", ordering: 87 },
   { path_prefix: "/admin", permissionKey: "system.admin", ordering: 100 },
   { path_prefix: "/api/admin", permissionKey: "system.admin", ordering: 101 }
 ];

@@ -41,3 +41,83 @@ export interface KiaiPagareFormatoDetalle {
   espacios: KiaiPagareFormatoEspacio[];
   tablas: KiaiPagareFormatoTabla[];
 }
+
+export type KiaiPagareEstado =
+  | "EN_FIRMA"
+  | "FIRMADO_EN_BLANCO"
+  | "LLENADO"
+  | "ANULADO"
+  | "PAGADO"
+  | "CANCELADO"
+  | string;
+
+export interface KiaiPagareFirmante {
+  nombre: string;
+  correo: string;
+  rol: string;
+  firmo: boolean;
+  firmadoEn: string | null;
+}
+
+export interface KiaiPagareResumen {
+  id: string;
+  numero: number;
+  referencia: string | null;
+  nombre: string;
+  formatoId: string;
+  formatoNombre: string;
+  estado: KiaiPagareEstado;
+  creadoEn: string;
+  firmadoEn: string | null;
+  llenadoEn: string | null;
+  firmantes: KiaiPagareFirmante[];
+}
+
+export interface KiaiPagareLlenado {
+  en: string;
+  huellaEnBlanco: string | null;
+  campos: Record<string, string>;
+}
+
+export interface KiaiPagareCierre {
+  motivo?: string;
+  observacion?: string | null;
+  en?: string;
+  [key: string]: unknown;
+}
+
+export interface KiaiPagareDetalle extends KiaiPagareResumen {
+  metodoFirma?: KiaiPagareMetodoFirma;
+  huellaVigente?: string | null;
+  llenado?: KiaiPagareLlenado | null;
+  cierre?: KiaiPagareCierre | null;
+}
+
+export interface KiaiPagaresListarParams {
+  top?: number;
+  skip?: number;
+  estado?: KiaiPagareEstado | "";
+  buscar?: string;
+}
+
+export interface KiaiPagaresListarResult {
+  value: KiaiPagareResumen[];
+  count: number;
+}
+
+/** Estados en los que KIAI suele tener PDF vigente (firmado por todos). */
+export const KIAI_PAGARE_ESTADOS_CON_PDF: KiaiPagareEstado[] = [
+  "FIRMADO_EN_BLANCO",
+  "LLENADO",
+  "PAGADO",
+  "CANCELADO"
+];
+
+export const KIAI_PAGARE_ESTADOS: { value: KiaiPagareEstado; label: string }[] = [
+  { value: "EN_FIRMA", label: "En firma" },
+  { value: "FIRMADO_EN_BLANCO", label: "Firmado en blanco" },
+  { value: "LLENADO", label: "Llenado" },
+  { value: "ANULADO", label: "Anulado" },
+  { value: "PAGADO", label: "Pagado" },
+  { value: "CANCELADO", label: "Cancelado" }
+];
