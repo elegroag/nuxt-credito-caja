@@ -36,25 +36,38 @@ export default defineEventHandler(async (event: H3Event) => {
       return CustomResponse.error("La solicitud no tiene un proceso de firma en KIAI", "Recurso no encontrado");
     }
 
-    // Los procesos simulados no existen en KIAI: se devuelve lo guardado
-    if (!proceso.simulado) {
-      const consulta = await procesoFirmadoAdm.consultarEstado(id);
-      if (!consulta.success) {
-        setResponseStatus(event, 502);
-        return CustomResponse.error(consulta.message, "Error al consultar estado en KIAI.");
-      }
-      proceso = (await procesoVigente(id)) ?? proceso;
+    let estadoSolicitud = solicitud.estado;
+
+    // Solo procesos reales: consulta KIAI y sincroniza (cierra solicitud si aplica)
+    if (proceso.simulado) {
+      setResponseStatus(event, 409);
+      return CustomResponse.error(
+        "El proceso de firma es simulado; no se consulta KIAI",
+        "Proceso simulado"
+      );
     }
+
+    const consulta = await procesoFirmadoAdm.consultarEstado(id);
+    if (!consulta.success) {
+      setResponseStatus(event, 502);
+      return CustomResponse.error(consulta.message, "Error al consultar estado en KIAI.");
+    }
+    proceso = (await procesoVigente(id)) ?? proceso;
+    const actualizada = await prisma.solicitudes_credito.findUnique({
+      where: { numero_solicitud: id },
+      select: { estado: true }
+    });
+    if (actualizada) estadoSolicitud = actualizada.estado;
 
     const resumen = resumirProcesoFirma(proceso, solicitud._count.firmantes_solicitud);
 
     return CustomResponse.success(
       {
         solicitud_id: solicitud.numero_solicitud,
-        estado_solicitud: solicitud.estado,
+        estado_solicitud: estadoSolicitud,
         ...resumen
       },
-      proceso.simulado ? "Proceso simulado: estado guardado localmente" : "Estado de firmado consultado en KIAI"
+      "Estado de firmado consultado en KIAI"
     );
   } catch (e: unknown) {
     const err = e as { statusCode?: number; response?: { status?: number }; data?: { error?: string }; message?: string };

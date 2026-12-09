@@ -1,110 +1,192 @@
-# Daemon de consulta KIAI
+# Jobs de consulta KIAI
 
-Proceso independiente del servidor Nuxt que consulta de forma recurrente el estado de los procesos de firma creados en KIAI y sincroniza el estado de las solicitudes de crédito.
+Procesos independientes de Nitro que sincronizan firmas de oficios y pagarés emitidos.
 
-## Propósito
+## Cómo esta solución reemplaza el cron del host
 
-Cuando un administrador inicia el firmado (`POST /api/admin/solicitudes/:id/iniciar-firmado`), se crea el proceso en KIAI, se registra en la tabla `procesos_firma` y la solicitud pasa a `PENDIENTE_FIRMADO`. Este daemon:
+### Antes (modelo mental “crontab”)
 
-1. Busca las solicitudes en `PENDIENTE_FIRMADO` con su proceso KIAI más reciente.
-2. Obtiene un token OAuth2 por ciclo y consulta `GET /api/SignatureProcess/{id}` por cada proceso.
-3. Guarda en `procesos_firma` el estado, la fecha de consulta y la respuesta de KIAI.
-4. Si el proceso llegó a un estado final, actualiza la solicitud y registra el cambio en `solicitud_timeline` (`automatico = true`):
+En un servidor clásico se haría algo así:
 
-| Estado KIAI | Estado de la solicitud |
-|-------------|------------------------|
-| `COMPLETED` | `FIRMADO` |
-| `DECLINED` | `RECHAZADA` |
-| `CANCELLED` | `APROBADA` (puede reenviarse a firma) |
-| `EXPIRED` | `APROBADA` (permite reenviar a firma) |
+```cron
+*/5 * * * * cd /app && pnpm cron:firmas
+*/5 * * * * cd /app && pnpm cron:pagares
+```
 
-5. Al final de cada ciclo descarga el documento firmado (`/document/signed`) y el certificado de auditoría (`/audit-trail-pdf`) de los procesos `COMPLETED` no simulados que aún no los tengan. Los guarda en `storage/firmados/<solicitud>/<uuid>.pdf` y registra la ruta en `procesos_firma.documento_firmado_ruta` y `procesos_firma.auditoria_ruta`. Cuando ambos están guardados, registra la fecha en `documentos_descargados_en`. Si una descarga falla, la ruta queda vacía y se reintenta en el ciclo siguiente (máximo 20 procesos por ciclo). En modo simulación no se descarga nada.
+Eso implica: Node/`tsx`/fuentes en el host, `.env` del host, y acceso a la misma BD y a `storage/`.
 
-Solo cambia la solicitud si sigue en `PENDIENTE_FIRMADO`. Se omiten sin consultar a KIAI:
+Con la imagen de producción de **`app`** eso **no es viable**: el contenedor Nitro solo tiene `.output` (sin `tsx` ni `server/nohup`). Un crontab en el host tampoco comparte de forma fiable el mismo runtime, red Docker (`mysql8`) y `storage/` montado en `/app/storage`.
 
-- Las solicitudes cuyo proceso más reciente es simulado (`procesos_firma.simulado = true`, creado con `KIAI_SIMULATION=true`). Siguen en `PENDIENTE_FIRMADO` hasta reenviarlas a firma.
-- Las solicitudes sin proceso KIAI registrado (enviadas con FirmaPlus), con un aviso en el log.
+### Ahora (contenedor = reloj + worker)
+
+Compose levanta dos servicios de larga duración. Cada uno **sustituye una línea de crontab**:
+
+| Rol de crontab (host)        | Sustituto Compose                                            |
+| ---------------------------- | ------------------------------------------------------------ |
+| `*/5 … pnpm cron:firmas`     | Servicio `firmas` → `docker-entrypoint.sh`                   |
+| `*/5 … pnpm cron:pagares`    | Servicio `pagares` → `docker-entrypoint-pagares.sh`          |
+| Programador del SO (`crond`) | Bucle `while true` + `sleep $INTERVAL` dentro del contenedor |
+| Reinicio si el proceso muere | `restart: unless-stopped`                                    |
+| Variables / secretos         | `.env.docker` + `environment` del servicio                   |
+| Disco compartido con la app  | Mismo volume `./www/storage:/app/storage`                    |
+| Red hacia MySQL / KIAI       | Misma red `wslnet` que `app`                                 |
+
+Equivalencia conceptual:
+
+```text
+crontab cada 5 min
+        │
+        ▼
+┌───────────────────────────────────────────────┐
+│  Contenedor firmas / pagares (siempre vivo)   │
+│                                               │
+│   while true; do                              │
+│     tsx …/app.ts   # un ciclo (= “el cron”) │
+│     sleep 300      # intervalo configurable   │
+│   done                                        │
+└───────────────────────────────────────────────┘
+```
+
+El job en sí sigue siendo **one-shot** (`app.ts` / `pagares-app.ts` corren, sincronizan, descargan y salen). El entrypoint es quien aporta la periodicidad que antes daba `crond`.
+
+### Qué NO hay que hacer en el servidor
+
+```bash
+# NO hace falta:
+crontab -e
+# ni entradas tipo:
+# */5 * * * * cd … && pnpm cron:firmas
+```
+
+Si esos contenedores están en `docker compose ps` como `Up`, el “cron” ya está activo.
+
+### Ventajas frente a crontab del host
+
+1. **Mismo entorno que producción**: imagen `kiai-jobs`, mismas deps y Prisma generado.
+2. **Mismos secretos** que `app` (`.env.docker`), sin duplicar rutas en el host.
+3. **Mismo `storage/`** y DNS `mysql8` en `wslnet`.
+4. **Supervisión Docker**: logs con `docker compose logs`, reinicio automático, rebuild con el stack.
+5. **Intervalo por env** (`FIRMAS_INTERVAL_SECONDS` / `PAGARES_INTERVAL_SECONDS`), sin editar crontab.
+6. **Credenciales KIAI desde BD** (`api_proveedor`), no desde `KIAI_*` del `.env`.
+
+---
+
+## Producción — cómo levantarlo
+
+### Requisitos
+
+1. Red `wslnet` y contenedor `mysql8` (igual que `app`).
+2. `.env.docker` en la raíz del repo (ver `.env.docker.example`).
+3. Migraciones aplicadas, incluida `20261209034049_pagares_documento_pdf`.
+4. Directorios de storage en el **host**:
+
+```bash
+cd /ruta/al/repo/nuxt-creditos
+mkdir -p www/storage/{documents,logs,uploads,temp,anexos,firmados,pagares}
+# sudo chown -R 1000:1000 www/storage   # si hay EACCES (uid node=1000)
+```
+
+### Variables
+
+```env
+DATABASE_ENV=pro
+DATABASE_URL_PRO=mysql://...@mysql8:3306/nuxt_creditos
+FIRMAS_INTERVAL_SECONDS=300
+PAGARES_INTERVAL_SECONDS=300
+LOG_LEVEL=INFO
+```
+
+**Credenciales KIAI:** solo desde la tabla `api_proveedor` (fila `codigo=KIAI`,
+`activo=true`: `host`, `usuario`/`password` = client_id/secret, `endpoint_token`).
+Los jobs **no** leen `KIAI_*` / `KIAI_SIMULATION` del `.env`. Sin fila activa o sin
+credenciales, el ciclo falla con error explícito (no hay modo simulación en esta ruta).
+
+### Arranque
+
+```bash
+docker compose up -d --build
+```
+
+| Servicio  | Contenedor              | Ciclo                                   | Intervalo                  |
+| --------- | ----------------------- | --------------------------------------- | -------------------------- |
+| `app`     | `nuxt-creditos`         | Nitro HTTP                              | —                          |
+| `firmas`  | `nuxt-creditos-firmas`  | Sync oficios + PDF firmado y auditoría  | `FIRMAS_INTERVAL_SECONDS`  |
+| `pagares` | `nuxt-creditos-pagares` | Sync pagarés + PDF → `storage/pagares/` | `PAGARES_INTERVAL_SECONDS` |
+
+Imagen de jobs: `nuxt-creditos:kiai-jobs` (Dockerfile target `kiai-jobs`).
+
+### Verificar que el “cron” por contenedor está activo
+
+```bash
+docker compose ps firmas pagares
+docker compose logs -f firmas
+docker compose logs -f pagares
+```
+
+Logs esperados:
+
+- `[firmas] … inicio de ciclo` → `firmas: job de consulta KIAI finalizado` → `esperando Ns`
+- `[pagares] … inicio de ciclo` → `pagares: job KIAI finalizado` → `esperando Ns`
+
+Ciclo manual (sin esperar el sleep):
+
+```bash
+docker compose exec firmas ./node_modules/.bin/tsx --tsconfig tsconfig.firmas.json server/nohup/app.ts
+docker compose exec pagares ./node_modules/.bin/tsx --tsconfig tsconfig.firmas.json server/nohup/pagares-app.ts
+```
+
+### Cambiar intervalo / parar jobs
+
+```bash
+# En .env.docker: FIRMAS_INTERVAL_SECONDS=120
+docker compose up -d --force-recreate firmas pagares
+
+docker compose stop firmas pagares
+docker compose start firmas pagares
+```
+
+---
+
+## Firmas (oficios) — un ciclo
+
+1. Solicitudes `PENDIENTE_FIRMADO` con proceso KIAI real (`simulado = false`).
+2. `GET /api/SignatureProcess/{id}` → sync + cierre de solicitud si aplica.
+3. Descarga PDF firmado + auditoría → `storage/firmados/` (máx. 20/ciclo).
+
+Dev local: `pnpm cron:firmas`
+
+## Pagarés — un ciclo
+
+1. Vigentes en `pagares_emitidos` (`EN_FIRMA`, `FIRMADO_EN_BLANCO`, `LLENADO`).
+2. `GET /api/v1/pagares/{id}` → sync estado / `respuesta` / `ultima_consulta`.
+3. Si hay PDF disponible y no está en disco → `storage/pagares/<solicitud>/<uuid>.pdf`.
+
+`GET /api/admin/pagares/:id/pdf` usa PDF local si existe; si no, proxifica a KIAI.
+
+Dev local: `pnpm cron:pagares`
+
+---
 
 ## Arquitectura
 
 ```
-app.ts (loop principal)
-  │
-  ├─ Prisma: solicitudes PENDIENTE_FIRMADO + último procesos_firma (KIAI)
-  ├─ apiKiai.getToken() una vez por ciclo
-  │
-  └─ for secuencial ──► Worker (consultar-firma.worker.ts)
-                          │
-                          └─ apiKiai.consultarProceso(proceso_id)
-  │
-  └─ sincronizarProceso(): procesos_firma + solicitud + timeline (transacción)
-  │
-  └─ descargarDocumentosFirmados(): documento firmado + auditoría → storage/firmados
+Compose
+  app      → Nitro (.output)
+  firmas   → entrypoint.sh ──► while: app.ts         → sleep N
+  pagares  → entrypoint-pagares.sh ──► while: pagares-app.ts → sleep N
+
+app.ts
+  ├─ worker consultar-firma → GET SignatureProcess
+  ├─ sincronizarProcesoFirma()
+  └─ documentosFirmadosService → storage/firmados/
+
+pagares-app.ts
+  ├─ sincronizarPagareEmitido()
+  └─ documentosPagaresService → storage/pagares/
 ```
 
-| Archivo | Responsabilidad |
-|---------|-----------------|
-| `app.ts` | Loop infinito con pausa de 5 minutos, token por ciclo, workers secuenciales y sincronización en base de datos |
-| `workers/consultar-firma.worker.ts` | Consulta el proceso en KIAI y devuelve el detalle |
-| `lib/config.ts` | Carga variables `KIAI_*` desde `.env` (sin contexto Nuxt) |
-| `lib/types.ts` | Tipos de `workerData` y resultado del worker |
-
-El proceso corre con `tsx` y no requiere que el servidor Nuxt esté levantado. Reutiliza `lib/prisma.ts`, `server/services/api-kiai.ts`, `server/services/firma/kiai-firmado.mapper.ts` y `server/services/firma/documentos-firmados.service.ts`. Debe compartir la carpeta `storage/` con la app (en Docker, el volumen `./www/storage`), porque la app sirve los PDF guardados por el daemon.
-
-## Requisitos
-
-- Cliente Prisma generado: `pnpm db:generate`
-- Migraciones `procesos_firma` y `procesos_firma_documentos` aplicadas en la base de datos.
-- Archivo `.env` con las mismas variables que usa la app Nuxt:
-
-```env
-DATABASE_ENV=dev
-DATABASE_URL_DEV=mysql://...
-DATABASE_URL_PRO=mysql://...
-
-KIAI_ENV=dev
-KIAI_SIMULATION=true
-KIAI_API_URL_DEV=https://firmas-demo.kiai.co
-KIAI_GRANT_TYPE=client_credentials
-KIAI_CLIENT_ID_DEV=...
-KIAI_SECRET_KEY_DEV=...
-```
-
-Con `KIAI_SIMULATION=true`, al iniciar el firmado KIAI responde con datos mock definidos en `server/services/api-kiai.ts` y el proceso se guarda con `simulado = true`; el daemon nunca consulta esos procesos. Si la variable no está definida, se simula solo cuando `KIAI_ENV=dev`.
-
-## Ejecución
-
-### Foreground (desarrollo / pruebas)
+## Storage en host
 
 ```bash
-pnpm nohup:firmas
+mkdir -p www/storage/{documents,logs,uploads,temp,anexos,firmados,pagares}
 ```
-
-Detener con `Ctrl+C`. El proceso cierra Prisma y sale limpiamente ante `SIGINT` o `SIGTERM`.
-
-### Background (servidor)
-
-```bash
-pnpm nohup:firmas:daemon
-```
-
-Escribe stdout/stderr en `storage/logs/nohup-firmas.log`.
-
-## Logs
-
-| Destino | Contenido |
-|---------|-----------|
-| `storage/logs/app.log` | Logs estructurados del daemon y workers (prefijo `nohup:`) |
-| `storage/logs/nohup-firmas.log` | Salida del script cuando se usa `nohup:firmas:daemon` |
-
-Ejemplos de entradas en `app.log`:
-
-```
-[INFO] nohup: ciclo iniciado | {"total":3}
-[INFO] nohup: consulta KIAI exitosa | {"numero_solicitud":"000001-2026-01","status":"IN_PROGRESS",...}
-[INFO] nohup: worker completado | {"numero_solicitud":"000001-2026-01","success":true,"status":"IN_PROGRESS"}
-[INFO] nohup: solicitud sincronizada con KIAI | {"numero_solicitud":"000002-2026-01","status":"COMPLETED","estado":"FIRMADO"}
-[INFO] nohup: esperando próximo ciclo | {"minutes":5}
-```
-
-Nivel de log configurable con `LOG_LEVEL` (`DEBUG`, `INFO`, `WARN`, `ERROR`).

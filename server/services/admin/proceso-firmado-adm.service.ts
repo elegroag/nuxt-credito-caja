@@ -2,6 +2,7 @@ import prisma from "~~/lib/prisma";
 import apiKiai from "../api-kiai";
 import documentoStorage from "../storage/documento-storage.service";
 import { construirProcesoKiai, KIAI_PROVEEDOR } from "../firma/kiai-firmado.mapper";
+import { sincronizarProcesoFirma } from "../firma/sincronizar-proceso-firma.service";
 import { loggerService } from "~~/server/utils/logger.service";
 
 const Log = loggerService();
@@ -172,7 +173,8 @@ class ProcesoFirmadoAdm {
   }
 
   /**
-   * Consulta en KIAI el estado del proceso vigente de la solicitud
+   * Consulta en KIAI el estado del proceso vigente y sincroniza solicitud
+   * (misma lógica que el job cron: procesos_firma + cierre de PENDIENTE_FIRMADO).
    */
   async consultarEstado(solicitudId: string): Promise<IniciarFirmadoResult> {
     try {
@@ -184,22 +186,21 @@ class ProcesoFirmadoAdm {
         };
       }
 
+      if (vigente.simulado) {
+        return {
+          success: false,
+          message: "El proceso es simulado: no se consulta KIAI"
+        };
+      }
+
       const detalle = await kiai().consultarProceso(vigente.proceso_id);
-      const now = new Date();
-      await prisma.procesos_firma.update({
-        where: { id: vigente.id },
-        data: {
-          estado: detalle.status,
-          completado_en: detalle.completedAt ? new Date(detalle.completedAt) : null,
-          ultima_consulta: now,
-          respuesta: JSON.parse(JSON.stringify(detalle)),
-          updated_at: now
-        }
-      });
+      const sync = await sincronizarProcesoFirma(vigente.id, solicitudId, detalle);
 
       return {
         success: true,
-        message: "Estado consultado exitosamente",
+        message: sync.estadoSolicitud
+          ? `Estado consultado; solicitud actualizada a ${sync.estadoSolicitud}`
+          : "Estado consultado exitosamente",
         data: {
           transaccion_id: vigente.proceso_id,
           estado: detalle.status,

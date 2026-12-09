@@ -219,21 +219,24 @@ const apiKiai = (config?: KiaiRuntimeConfig | null, opts?: { accessToken?: strin
       };
     }
 
+    // Fuente de verdad en runtime/jobs: api_proveedor (no KIAI_* del .env).
     const p = await resolveProveedorActivo("KIAI");
     const tokenUrl = p.endpoint_token
       || `${kiaiAuthHostFromAmbiente(p.ambiente)}/api/oauth/token`;
     const clientId = p.usuario || "";
     const clientSecret = p.password || "";
-    const simFlag = process.env.KIAI_SIMULATION;
-    const simulation = simFlag === "true"
-      ? true
-      : simFlag === "false"
-        ? false
-        : !clientId || !clientSecret;
+    if (!clientId || !clientSecret) {
+      throw new Error(
+        `KIAI: faltan usuario/password (client_id/secret) en api_proveedor activo (${p.ambiente})`
+      );
+    }
+    if (!p.host) {
+      throw new Error(`KIAI: falta host en api_proveedor activo (${p.ambiente})`);
+    }
 
     return {
-      simulation,
-      envLabel: p.ambiente,
+      simulation: false,
+      envLabel: String(p.ambiente),
       tokenUrl,
       apiUrl: p.host,
       clientId,

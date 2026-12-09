@@ -1,6 +1,7 @@
 import { createError } from "h3";
 import prisma from "~~/lib/prisma";
 import apiKiaiPagares from "~~/server/services/api-kiai-pagares";
+import { sincronizarPagareEmitido } from "~~/server/services/firma/sincronizar-pagare.service";
 import { loggerService } from "~~/server/utils/logger.service";
 import {
   KIAI_PAGARE_ESTADOS_VIGENTES,
@@ -36,6 +37,9 @@ const mapPagareLocal = (row: {
   nombre: string | null;
   metodo_firma: string | null;
   emitido_por: string | null;
+  ultima_consulta?: Date | null;
+  documento_pdf_ruta?: string | null;
+  documento_descargado_en?: Date | null;
   created_at: Date | null;
   updated_at: Date | null;
   respuesta: unknown;
@@ -51,6 +55,9 @@ const mapPagareLocal = (row: {
   nombre: row.nombre,
   metodo_firma: row.metodo_firma,
   emitido_por: row.emitido_por,
+  ultima_consulta: row.ultima_consulta?.toISOString() ?? null,
+  documento_pdf_ruta: row.documento_pdf_ruta ?? null,
+  documento_descargado_en: row.documento_descargado_en?.toISOString() ?? null,
   created_at: row.created_at?.toISOString() ?? null,
   updated_at: row.updated_at?.toISOString() ?? null,
   respuesta: (row.respuesta as KiaiPagareDetalle | null) ?? null
@@ -181,18 +188,11 @@ export const pagareSolicitudService = {
       if (vigente) {
         try {
           const detalle = await apiKiaiPagares().obtenerPagare(vigente.kiai_pagare_id);
-          const updated = await prisma.pagares_emitidos.update({
-            where: { id: vigente.id },
-            data: {
-              estado: detalle.estado,
-              numero: detalle.numero ?? vigente.numero,
-              nombre: detalle.nombre ?? vigente.nombre,
-              metodo_firma: detalle.metodoFirma ?? vigente.metodo_firma,
-              respuesta: detalle as unknown as object,
-              updated_at: new Date()
-            }
-          });
-          pagares = pagares.map((p) => (p.id === updated.id ? updated : p));
+          await sincronizarPagareEmitido(vigente.id, detalle, vigente.estado);
+          const updated = await prisma.pagares_emitidos.findUnique({ where: { id: vigente.id } });
+          if (updated) {
+            pagares = pagares.map((p) => (p.id === updated.id ? updated : p));
+          }
         } catch (e: unknown) {
           const err = e as { message?: string };
           Log.warn("pagareSolicitud.obtenerEstado: no se pudo refrescar desde KIAI", {

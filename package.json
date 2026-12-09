@@ -28,8 +28,10 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:coverage": "vitest run --coverage",
-    "nohup:firmas": "tsx server/nohup/app.ts",
-    "nohup:firmas:daemon": "nohup pnpm nohup:firmas >> storage/logs/nohup-firmas.log 2>&1 &"
+    "cron:firmas": "tsx --tsconfig tsconfig.firmas.json server/nohup/app.ts",
+    "nohup:firmas": "tsx --tsconfig tsconfig.firmas.json server/nohup/app.ts",
+    "cron:pagares": "tsx --tsconfig tsconfig.firmas.json server/nohup/pagares-app.ts",
+    "nohup:pagares": "tsx --tsconfig tsconfig.firmas.json server/nohup/pagares-app.ts"
   },
   "dependencies": {
     "@heroicons/vue": "^2.2.0",

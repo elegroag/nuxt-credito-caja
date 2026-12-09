@@ -157,6 +157,9 @@ export interface PagareEmitidoLocal {
   nombre: string | null;
   metodo_firma: string | null;
   emitido_por: string | null;
+  ultima_consulta?: string | null;
+  documento_pdf_ruta?: string | null;
+  documento_descargado_en?: string | null;
   created_at: string | null;
   updated_at: string | null;
   respuesta?: KiaiPagareDetalle | null;

@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "paths": {
+      "@/*": ["./app/*"],
+      "~/*": ["./app/*"],
+      "~~/*": ["./*"],
+      "@@/*": ["./*"]
+    },
+    "types": ["node"]
+  },
+  "include": [
+    "./server/nohup/**/*.ts",
+    "./server/services/**/*.ts",
+    "./server/utils/**/*.ts",
+    "./lib/**/*.ts",
+    "./prisma/generated/**/*.ts",
+    "./shared/types/**/*.ts"
+  ]
+}

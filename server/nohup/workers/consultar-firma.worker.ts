@@ -12,7 +12,7 @@ async function consultarProceso(): Promise<SolicitudFirmaWorkerResult> {
     const api = apiKiai(null, { accessToken });
     const detalle = await api.consultarProceso(proceso_id);
 
-    await Log.info("nohup: consulta KIAI exitosa", {
+    await Log.info("firmas: consulta KIAI exitosa", {
       numero_solicitud,
       proceso_id,
       firmantesCount,
@@ -29,7 +29,7 @@ async function consultarProceso(): Promise<SolicitudFirmaWorkerResult> {
     };
   } catch (error: unknown) {
     const err = error as Error;
-    await Log.error("nohup: error consultando KIAI", {
+    await Log.error("firmas: error consultando KIAI", {
       numero_solicitud,
       proceso_id,
       firmantesCount,
