@@ -91,15 +91,20 @@ mkdir -p www/storage/{documents,logs,uploads,temp,anexos,firmados,pagares}
 ```env
 DATABASE_ENV=pro
 DATABASE_URL_PRO=mysql://...@mysql8:3306/nuxt_creditos
+KIAI_SIMULATION=false
 FIRMAS_INTERVAL_SECONDS=300
 PAGARES_INTERVAL_SECONDS=300
 LOG_LEVEL=INFO
 ```
 
-**Credenciales KIAI:** solo desde la tabla `api_proveedor` (fila `codigo=KIAI`,
-`activo=true`: `host`, `usuario`/`password` = client_id/secret, `endpoint_token`).
-Los jobs **no** leen `KIAI_*` / `KIAI_SIMULATION` del `.env`. Sin fila activa o sin
-credenciales, el ciclo falla con error explícito (no hay modo simulación en esta ruta).
+**Credenciales KIAI:** solo desde `api_proveedor` (`codigo=KIAI` activo: `host`,
+`usuario`/`password`, `endpoint_token`). No se toman client_id/secret del `.env`.
+
+**`KIAI_SIMULATION`:** flag de modo en `.env` / Compose (`false` en producción).
+
+- `false` o ausente → llamadas reales a KIAI con credenciales del proveedor.
+- `true` → mock local (sin llamar a KIAI); sirve para validar el interruptor de simulación.
+  Sin proveedor activo o sin credenciales y con `KIAI_SIMULATION=false`, el ciclo falla.
 
 ### Arranque
 

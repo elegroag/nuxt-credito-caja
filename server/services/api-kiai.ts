@@ -20,12 +20,12 @@ export interface KiaiRuntimeConfig {
 
 export type KiaiProcessStatus
   = | "DRAFT"
-    | "PENDING"
-    | "IN_PROGRESS"
-    | "COMPLETED"
-    | "DECLINED"
-    | "EXPIRED"
-    | "CANCELLED";
+  | "PENDING"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "DECLINED"
+  | "EXPIRED"
+  | "CANCELLED";
 
 export interface KiaiSigner {
   firstName: string
@@ -219,30 +219,34 @@ const apiKiai = (config?: KiaiRuntimeConfig | null, opts?: { accessToken?: strin
       };
     }
 
-    // Fuente de verdad en runtime/jobs: api_proveedor (no KIAI_* del .env).
+    // Credenciales: api_proveedor. Modo simulación: solo flag KIAI_SIMULATION del .env.
+    const simulation = process.env.KIAI_SIMULATION === "true";
     const p = await resolveProveedorActivo("KIAI");
     const tokenUrl = p.endpoint_token
       || `${kiaiAuthHostFromAmbiente(p.ambiente)}/api/oauth/token`;
     const clientId = p.usuario || "";
     const clientSecret = p.password || "";
-    if (!clientId || !clientSecret) {
-      throw new Error(
-        `KIAI: faltan usuario/password (client_id/secret) en api_proveedor activo (${p.ambiente})`
-      );
-    }
-    if (!p.host) {
-      throw new Error(`KIAI: falta host en api_proveedor activo (${p.ambiente})`);
+
+    if (!simulation) {
+      if (!clientId || !clientSecret) {
+        throw new Error(
+          `KIAI: faltan usuario/password (client_id/secret) en api_proveedor activo (${p.ambiente})`
+        );
+      }
+      if (!p.host) {
+        throw new Error(`KIAI: falta host en api_proveedor activo (${p.ambiente})`);
+      }
     }
 
     return {
-      simulation: false,
+      simulation,
       envLabel: String(p.ambiente),
       tokenUrl,
-      apiUrl: p.host,
+      apiUrl: p.host || "",
       clientId,
       clientSecret,
       grantType: "client_credentials",
-      cacheKey: `${tokenUrl}|${clientId}`
+      cacheKey: `${tokenUrl}|${clientId || "simulation"}`
     };
   };
 
@@ -374,8 +378,12 @@ const apiKiai = (config?: KiaiRuntimeConfig | null, opts?: { accessToken?: strin
 
   return {
     get simulation() {
-      // Compat: los callers que leen .simulation de forma sync solo aplica con config override.
-      return Boolean(config?.kiai?.simulation ?? (config?.kiai?.env === "dev"));
+      // Con override de config: kiai.simulation / env===dev.
+      // Sin override (jobs/runtime proveedor): flag plano KIAI_SIMULATION===true.
+      if (config?.kiai) {
+        return Boolean(config.kiai.simulation ?? (config.kiai.env === "dev"));
+      }
+      return process.env.KIAI_SIMULATION === "true";
     },
     getToken,
     crearProceso,

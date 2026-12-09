@@ -25,7 +25,6 @@ describe("apiKiai vía api_proveedor", () => {
     fetchMock.mockReset();
     resolveMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
-    vi.stubEnv("KIAI_SIMULATION", "true");
   });
 
   afterEach(() => {
@@ -33,7 +32,8 @@ describe("apiKiai vía api_proveedor", () => {
     vi.unstubAllEnvs();
   });
 
-  it("usa host/usuario/password del proveedor y ignora KIAI_SIMULATION del env", async () => {
+  it("con KIAI_SIMULATION=false usa host/usuario/password del proveedor", async () => {
+    vi.stubEnv("KIAI_SIMULATION", "false");
     resolveMock.mockResolvedValue({
       id: 1n,
       codigo: "KIAI",
@@ -51,7 +51,10 @@ describe("apiKiai vía api_proveedor", () => {
       .mockResolvedValueOnce(jsonResponse({ access_token: "tok-p", expires_in: 3600 }))
       .mockResolvedValueOnce(jsonResponse({ id: "proc-1", status: "IN_PROGRESS" }, 201));
 
-    const result = await apiKiai().crearProceso({
+    const api = apiKiai();
+    expect(api.simulation).toBe(false);
+
+    const result = await api.crearProceso({
       processName: "T",
       signatureMethod: "CLICK",
       isSendByEmail: true,
@@ -69,7 +72,36 @@ describe("apiKiai vía api_proveedor", () => {
     expect(String(fetchMock.mock.calls[1]![0])).toContain("https://firmas.example/api/SignatureProcess/create");
   });
 
-  it("falla si el proveedor activo no tiene credenciales", async () => {
+  it("con KIAI_SIMULATION=true no llama a KIAI aunque haya proveedor", async () => {
+    vi.stubEnv("KIAI_SIMULATION", "true");
+    resolveMock.mockResolvedValue({
+      id: 1n,
+      codigo: "KIAI",
+      nombre: "KIAI",
+      host: "https://firmas.example",
+      tipo_auth: "OAUTH2",
+      usuario: "kiai_live_x",
+      password: "ksc_secret",
+      endpoint_token: "https://usuarios.example/api/oauth/token",
+      ambiente: "production",
+      endpoints: []
+    });
+
+    const api = apiKiai();
+    expect(api.simulation).toBe(true);
+    const proceso = await api.crearProceso({
+      processName: "T",
+      signatureMethod: "CLICK",
+      isSendByEmail: true,
+      base64Document: "JVBERi0=",
+      signers: [{ firstName: "A", lastName: "B", email: "a@b.co", signingOrder: 1 }]
+    });
+    expect(proceso.id).toMatch(/^MOCK-/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("falla si KIAI_SIMULATION=false y el proveedor no tiene credenciales", async () => {
+    vi.stubEnv("KIAI_SIMULATION", "false");
     resolveMock.mockResolvedValue({
       id: 1n,
       codigo: "KIAI",
