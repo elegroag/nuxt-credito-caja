@@ -1,5 +1,5 @@
 /**
- * Asegura columnas conocidas faltantes vs schema.prisma (idempotente).
+ * Asegura columnas e índices conocidos faltantes vs schema.prisma (idempotente).
  *
  * Uso: pnpm db:ensure-schema
  */
@@ -11,7 +11,7 @@ async function main() {
     Array<{ db: string, hostname: string }>
   >("SELECT DATABASE() AS db, @@hostname AS hostname");
 
-  console.log("Ensuring known schema columns...");
+  console.log("Ensuring known schema columns/indexes...");
   console.log("Target:", info[0]);
   console.log("DATABASE_ENV:", process.env.DATABASE_ENV);
 
@@ -20,8 +20,8 @@ async function main() {
   if (added.length === 0) {
     console.log(`✅ Nada que agregar (${skipped.length} ya presentes)`);
   } else {
-    console.log(`✅ Agregadas (${added.length}):`);
-    for (const col of added) console.log(`  + ${col}`);
+    console.log(`✅ Aplicados (${added.length}):`);
+    for (const item of added) console.log(`  + ${item}`);
     if (skipped.length > 0) {
       console.log(`⏭️  Ya existían (${skipped.length}): ${skipped.join(", ")}`);
     }

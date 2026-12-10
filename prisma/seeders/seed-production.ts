@@ -36,10 +36,10 @@ function resolvePassword(isAdmin?: boolean): string {
 async function main() {
   console.log("Seeding production (parametrización + usuarios operativos)...");
 
-  console.log("Verificando columnas mínimas de schema...");
+  console.log("Verificando columnas/índices mínimos de schema...");
   const schemaResult = await ensureKnownSchemaColumns(prisma);
   if (schemaResult.added.length > 0) {
-    console.log(`  + agregadas: ${schemaResult.added.join(", ")}`);
+    console.log(`  + aplicados: ${schemaResult.added.join(", ")}`);
   }
   console.log("✅ Schema mínimo verificado");
 

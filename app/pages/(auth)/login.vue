@@ -114,7 +114,6 @@
 
         <!-- Captcha -->
         <div class="flex flex-col items-center gap-2 text-center">
-          <label class="text-sm font-medium text-foreground p-2">Código de la imagen</label>
           <div class="flex items-center justify-center gap-3">
             <div
               class="flex h-14 w-[160px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring ring-inset ring-border"
@@ -138,13 +137,13 @@
               color="neutral"
               variant="outline"
               size="sm"
+              icon="i-lucide-refresh-cw"
+              aria-label="Otro código"
               class="shrink-0"
               :loading="cargandoCaptcha"
               :disabled="cargandoCaptcha"
               @click="cargarCaptcha"
-            >
-              Otro código
-            </UButton>
+            />
           </div>
           <div class="relative w-full max-w-[280px]">
             <UIcon
@@ -162,7 +161,6 @@
               required
             />
           </div>
-          <p class="px-2 text-xs text-muted-foreground">Sin distinguir mayúsculas / minúsculas</p>
         </div>
 
         <!-- Submit -->

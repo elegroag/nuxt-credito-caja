@@ -181,14 +181,14 @@ const authService = () => {
     if (!isValid) {
       throw createError({
         statusCode: 401,
-        message: "Bad credentials (password)"
+        message: "Usuario o contraseña incorrectos"
       });
     }
 
     if (!user) {
       throw createError({
         status: 401,
-        message: "Bad credentials (user not found)"
+        message: "Usuario o contraseña incorrectos"
       });
     }
 
@@ -330,14 +330,14 @@ const authService = () => {
     if (!isValid) {
       throw createError({
         statusCode: 401,
-        message: "Bad credentials (password)"
+        message: "Usuario o contraseña incorrectos"
       });
     }
 
     if (!user) {
       throw createError({
         status: 401,
-        message: "Bad credentials (user not found)"
+        message: "Usuario o contraseña incorrectos"
       });
     }
 
