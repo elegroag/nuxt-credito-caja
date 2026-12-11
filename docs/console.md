@@ -36,7 +36,7 @@ pnpm console help db:seed
 # Ejecutar
 pnpm console db:seed
 pnpm console db:seed:prod
-pnpm console db:ensure-schema
+pnpm console db:migrate:deploy
 
 # Generar un comando nuevo
 pnpm console make:command mi:comando
@@ -92,9 +92,11 @@ pnpm console <comando> [args] [opciones]
 
 ### Por qué algunos comandos usan subproceso
 
-Los seeders (`seed-database.ts`, `seed-production.ts`, `truncate-for-deploy.ts`, `ensure-schema.ts`) ejecutan `main()` al importarse y llaman `process.exit`. Si el kernel los **importara**, matarían el proceso de la consola.
+Los seeders (`seed-database.ts`, `seed-production.ts`, `truncate-for-deploy.ts`) ejecutan `main()` al importarse y llaman `process.exit`. Si el kernel los **importara**, matarían el proceso de la consola.
 
-Por eso `db:seed`, `db:seed:prod`, `db:ensure-schema` y `deploy:seed` delegan en `runTsx()` (spawn de `tsx <script>` con `stdio: inherit`).
+Por eso `db:seed`, `db:seed:prod` y `deploy:seed` delegan en `runTsx()` (spawn de `tsx <script>` con `stdio: inherit`).
+
+`db:migrate:deploy` no es un seeder: delega en `runBin()` (spawn del binario `prisma`), porque `prisma migrate deploy` es un CLI y no un script con `main()`.
 
 Los comandos “puros” (p. ej. `make:command`) corren **dentro** del mismo proceso Node.
 
@@ -149,11 +151,13 @@ Códigos de salida:
 
 ### Base de datos
 
-| Comando            | Descripción                                            | Equivalente legacy      |
-| ------------------ | ------------------------------------------------------ | ----------------------- |
-| `db:seed`          | Seed de desarrollo (`prisma/seed-database.ts`)        | `pnpm db:seed`          |
-| `db:seed:prod`     | Seed de producción (`prisma/seed-production.ts`)        | `pnpm db:seed:prod`     |
-| `db:ensure-schema` | Columnas conocidas faltantes (idempotente)             | `pnpm db:ensure-schema` |
+| Comando              | Descripción                                              | Equivalente legacy         |
+| -------------------- | -------------------------------------------------------- | ------------------------- |
+| `db:seed`            | Seed de desarrollo (`prisma/seed-database.ts`)           | `pnpm db:seed`            |
+| `db:seed:prod`       | Seed de producción (`prisma/seed-production.ts`)        | `pnpm db:seed:prod`       |
+| `db:migrate:deploy`  | Aplica migraciones pendientes (no interactivo)           | `pnpm db:migrate:deploy`  |
+
+> **El esquema vive en `prisma/schema.prisma` y en `prisma/migrations/`.** Antes existía un parche `db:ensure-schema` que aplicaba columnas sueltas por SQL crudo; quedó obsoleto el 2026-12-11 al consolidarse esos cambios en la migración `20261211000000_align_schema_pendientes`. Para alinear la base de datos con el schema, usa `db:migrate:deploy` (`prisma migrate deploy`), no SQL manual.
 
 ### Proveedores
 
@@ -178,8 +182,9 @@ pnpm console proveedores:sync
 Requiere `--force` / `-f` porque vacía datos. Flujo:
 
 1. Comprueba que exista `.env.proveedores` (credenciales del catálogo de APIs)
-2. Ejecuta `truncate-for-deploy.ts` (`TRUNCATE` con `FOREIGN_KEY_CHECKS=0`)
-3. Ejecuta `prisma/seed-production.ts` (parametrización + usuarios; APIs desde env)
+2. Ejecuta `prisma migrate deploy` (garantiza que el esquema exista y coincida con `schema.prisma`)
+3. Ejecuta `truncate-for-deploy.ts` (`TRUNCATE` con `FOREIGN_KEY_CHECKS=0`)
+4. Ejecuta `prisma/seed-production.ts` (parametrización + usuarios; APIs desde env)
 
 ```bash
 pnpm console deploy:seed --force
@@ -292,7 +297,7 @@ www/
 │   └── commands/
 │       ├── db-seed.ts
 │       ├── db-seed-prod.ts
-│       ├── db-ensure-schema.ts
+│       ├── db-migrate-deploy.ts
 │       ├── deploy-seed.ts
 │       ├── proveedores-sync.ts
 │       ├── proveedores-sync-kiai.ts
@@ -335,11 +340,11 @@ Los comandos `db:*` heredan el entorno del proceso (incluido `DATABASE_ENV`).
 
 ## Relación con scripts de package.json
 
-| Script npm              | Console                         |
-| ----------------------- | ------------------------------- |
-| `pnpm db:seed`          | `pnpm console db:seed`          |
-| `pnpm db:seed:prod`     | `pnpm console db:seed:prod`     |
-| `pnpm db:ensure-schema` | `pnpm console db:ensure-schema` |
+| Script npm               | Console                        |
+| ------------------------ | ------------------------------ |
+| `pnpm db:seed`           | `pnpm console db:seed`         |
+| `pnpm db:seed:prod`      | `pnpm console db:seed:prod`    |
+| `pnpm db:migrate:deploy` | `pnpm console db:migrate:deploy` |
 
 Los scripts de `package.json` se mantienen por compatibilidad. **La vía recomendada** para operación y nuevos flujos de mantenimiento es `pnpm console`.
 
@@ -370,7 +375,7 @@ Uso:
 Comandos disponibles:
 
 Base de datos
-  db:ensure-schema   Asegura columnas conocidas…
+  db:migrate:deploy  Aplica las migraciones pendientes…
   db:seed:prod       Ejecuta el seed de producción…
   db:seed            Ejecuta el seed de desarrollo…
 

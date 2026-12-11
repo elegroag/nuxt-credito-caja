@@ -19,18 +19,10 @@ import { tipoDocumentos } from "./seeders/tipo-documentos.seed";
 import { firmantesSolicitud } from "./seeders/firmantes-solicitud.seed";
 import { configurations } from "./seeders/configurations.seed";
 import { seedCmsContenido } from "./seeders/cms-contenido.seed";
-import { ensureKnownSchemaColumns } from "./seeders/ensure-schema-columns";
 import bcrypt from "bcryptjs";
 
 async function main() {
   console.log("Seeding database...");
-
-  console.log("Verificando columnas/índices mínimos de schema...");
-  const schemaResult = await ensureKnownSchemaColumns(prisma);
-  if (schemaResult.added.length > 0) {
-    console.log(`  + aplicados: ${schemaResult.added.join(", ")}`);
-  }
-  console.log("✅ Schema mínimo verificado");
 
   await seedEstadosSolicitud();
   await seedRoles();

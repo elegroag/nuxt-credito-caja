@@ -163,14 +163,14 @@ API_FLASKPDF_PASSWORD=""
 | `pnpm lint`             | Ejecutar ESLint                       |
 | `pnpm typecheck`        | Verificación de tipos TypeScript      |
 | `pnpm db:generate`      | Generar cliente Prisma                |
-| `pnpm db:migrate`       | Ejecutar migraciones pendientes       |
+| `pnpm db:migrate`       | Ejecutar migraciones pendientes (dev) |
+| `pnpm db:migrate:deploy` | Aplicar migraciones (producción, no interactivo) |
 | `pnpm db:push`          | Sincronizar esquema con base de datos |
 | `pnpm db:seed`          | Seed completo de desarrollo/demo      |
 | `pnpm db:seed:prod`     | Seed de producción (param + usuarios) |
-| `pnpm db:ensure-schema` | Asegura columnas conocidas faltantes  |
 | `pnpm console`          | CLI de proyecto (listar / ejecutar comandos) |
 | `pnpm console <cmd>`    | Ejecutar un comando (`db:seed`, `deploy:seed`, …) |
-| `pnpm console deploy:seed --force` | Truncate + seed param/producción (destructivo) |
+| `pnpm console deploy:seed --force` | Migraciones + truncate + seed param/producción (destructivo) |
 | `pnpm test`             | Ejecutar pruebas (modo watch)         |
 | `pnpm test:unit`        | Pruebas unitarias                     |
 | `pnpm test:integration` | Pruebas de integración                |
