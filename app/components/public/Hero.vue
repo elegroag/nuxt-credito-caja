@@ -34,7 +34,7 @@ const monthlyPayment = computed(() => {
   >
     <!-- Background Pattern -->
     <div
-      class="absolute inset-0 bg-linear-to-br from-background via-background to-secondary/30"
+      class="absolute inset-0 bg-linear-to-br from-background via-background to-surface-warm/30"
     ></div>
     <div
       class="absolute inset-0 opacity-[0.02]"
@@ -93,7 +93,7 @@ const monthlyPayment = computed(() => {
             </a>
             <a
               href="#proceso"
-              class="inline-flex items-center justify-center px-8 py-4 bg-card text-foreground font-medium rounded-xl border border-border hover:bg-secondary transition-colors"
+              class="inline-flex items-center justify-center px-8 py-4 bg-card text-foreground font-medium rounded-xl border border-border hover:bg-surface-warm transition-colors"
             >
               Conoce el proceso
             </a>
@@ -179,7 +179,7 @@ const monthlyPayment = computed(() => {
           </div>
 
           <!-- Result -->
-          <div class="bg-secondary/50 rounded-xl p-5 mb-6">
+          <div class="bg-surface-warm/50 rounded-xl p-5 mb-6">
             <p class="text-sm text-muted-foreground mb-1">
               Tu cuota mensual aproximada
             </p>

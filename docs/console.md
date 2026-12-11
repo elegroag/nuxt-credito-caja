@@ -151,8 +151,8 @@ Códigos de salida:
 
 | Comando            | Descripción                                            | Equivalente legacy      |
 | ------------------ | ------------------------------------------------------ | ----------------------- |
-| `db:seed`          | Seed de desarrollo (`prisma/seeders/seed-database.ts`) | `pnpm db:seed`          |
-| `db:seed:prod`     | Seed de producción (`seed-production.ts`)              | `pnpm db:seed:prod`     |
+| `db:seed`          | Seed de desarrollo (`prisma/seed-database.ts`)        | `pnpm db:seed`          |
+| `db:seed:prod`     | Seed de producción (`prisma/seed-production.ts`)        | `pnpm db:seed:prod`     |
 | `db:ensure-schema` | Columnas conocidas faltantes (idempotente)             | `pnpm db:ensure-schema` |
 
 ### Proveedores
@@ -179,7 +179,7 @@ Requiere `--force` / `-f` porque vacía datos. Flujo:
 
 1. Comprueba que exista `.env.proveedores` (credenciales del catálogo de APIs)
 2. Ejecuta `truncate-for-deploy.ts` (`TRUNCATE` con `FOREIGN_KEY_CHECKS=0`)
-3. Ejecuta `seed-production.ts` (parametrización + usuarios; APIs desde env)
+3. Ejecuta `prisma/seed-production.ts` (parametrización + usuarios; APIs desde env)
 
 ```bash
 pnpm console deploy:seed --force

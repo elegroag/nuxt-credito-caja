@@ -130,11 +130,11 @@
             </p>
           </UCard>
 
-          <UCard class="border-secondary/30 bg-linear-to-br from-secondary/5 to-secondary/10">
+          <UCard class="border-success/30 bg-linear-to-br from-success/5 to-success/10">
             <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Capacidad disponible <small>(Descuento en Nomina)</small>
             </p>
-            <p class="text-3xl font-bold text-secondary">
+            <p class="text-3xl font-bold text-success">
               {{ fmt(capacidadDisponible) }}
             </p>
             <p class="text-xs text-muted-foreground">Máximo cuota: {{ fmt(maxCuotaPermitida) }}</p>
@@ -152,14 +152,14 @@
         </UCard>
 
         <UCard
-          :class="`border-2 ${apto ? 'border-secondary/50 bg-secondary/5' : 'border-destructive/50 bg-destructive/5'}`"
+          :class="`border-2 ${apto ? 'border-success/50 bg-success/5' : 'border-destructive/50 bg-destructive/5'}`"
         >
           <div class="flex items-start gap-3">
-            <CheckCircle2 v-if="apto" class="h-5 w-5 text-secondary mt-0.5" />
+            <CheckCircle2 v-if="apto" class="h-5 w-5 text-success mt-0.5" />
             <AlertCircle v-else class="h-5 w-5 text-destructive mt-0.5" />
             <div>
               <p class="text-base font-semibold mb-1">Evaluación rápida</p>
-              <p :class="apto ? 'text-secondary' : 'text-destructive'">
+              <p :class="apto ? 'text-success' : 'text-destructive'">
                 {{
                   apto ? "La cuota está dentro del límite" : "La cuota excede tu capacidad de pago"
                 }}

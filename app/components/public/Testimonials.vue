@@ -102,7 +102,7 @@ const prevTestimonial = () => {
         <div class="flex items-center justify-center gap-4 mt-8">
           <button
             @click="prevTestimonial"
-            class="w-12 h-12 rounded-full bg-background border border-border flex items-center justify-center hover:bg-secondary transition-colors"
+            class="w-12 h-12 rounded-full bg-background border border-border flex items-center justify-center hover:bg-surface-warm transition-colors"
             aria-label="Anterior testimonio"
           >
             <svg class="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,7 +126,7 @@ const prevTestimonial = () => {
           
           <button
             @click="nextTestimonial"
-            class="w-12 h-12 rounded-full bg-background border border-border flex items-center justify-center hover:bg-secondary transition-colors"
+            class="w-12 h-12 rounded-full bg-background border border-border flex items-center justify-center hover:bg-surface-warm transition-colors"
             aria-label="Siguiente testimonio"
           >
             <svg class="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -40,10 +40,6 @@
     <template #right>
       <span class="hidden text-sm text-muted-foreground sm:block">
         {{ session.user?.username || "Usuario" }}
-        <span class="text-muted-foreground/60">·</span>
-        <span class="text-foreground">{{
-          (session.user?.roles || []).join(", ") || "sin roles"
-        }}</span>
       </span>
       <UColorModeButton />
 

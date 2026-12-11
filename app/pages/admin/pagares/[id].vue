@@ -137,10 +137,10 @@ onMounted(() => {
       <div class="flex items-center gap-3 min-w-0">
         <UButton
           to="/admin/pagares"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-arrow-left"
+          variant="outline"
+          icon="i-lucide-chevron-left"
           label="Volver"
+          class="shrink-0"
         />
         <div class="min-w-0">
           <h1 class="text-2xl font-bold tracking-tight text-foreground truncate">

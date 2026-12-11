@@ -3,7 +3,7 @@
  * (contenedor MySQL sin volumen) o deploys parciales suelen desalinear.
  *
  * Uso: pnpm db:ensure-schema
- * También lo invoca seed-production al inicio.
+ * También lo invocan seed-production y seed-database al inicio.
  */
 import type { PrismaClient } from "../generated/prisma/client";
 

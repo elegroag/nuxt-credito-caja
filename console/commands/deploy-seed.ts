@@ -7,7 +7,7 @@ import { defineCommand } from "../types";
 
 const PROVEEDORES_ENV = ".env.proveedores";
 const TRUNCATE_SCRIPT = "prisma/seeders/truncate-for-deploy.ts";
-const PROD_SEED_SCRIPT = "prisma/seeders/seed-production.ts";
+const PROD_SEED_SCRIPT = "prisma/seed-production.ts";
 
 export default defineCommand({
   name: "deploy:seed",

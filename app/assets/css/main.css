@@ -31,8 +31,9 @@
   --popover-foreground: oklch(0.3 0.015 85.5);
   --primary: oklch(0.72 0.08 185);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.93 0.08 85);
-  --secondary-foreground: oklch(0.45 0 0);
+  /* Superficie cálida de marca (no confundir con ui.colors.secondary de Nuxt UI). */
+  --surface-warm: oklch(0.93 0.08 85);
+  --surface-warm-foreground: oklch(0.45 0 0);
   --muted: oklch(0.93 0.02 280);
   --muted-foreground: oklch(0.55 0 0);
   --accent: oklch(0.82 0.04 280);
@@ -61,8 +62,8 @@
   --sidebar-border: oklch(0.52 0.09 185);
   --sidebar-ring: oklch(0.62 0.12 135);
 
-  --gradient-primary: linear-gradient(90deg, var(--primary), var(--secondary));
-  --gradient-inverso: linear-gradient(90deg, var(--secondary), var(--primary));
+  --gradient-primary: linear-gradient(90deg, var(--primary), var(--surface-warm));
+  --gradient-inverso: linear-gradient(90deg, var(--surface-warm), var(--primary));
   --gradient-accent: linear-gradient(90deg, var(--accent), var(--primary));
   --gradient-sidebar: linear-gradient(
     180deg,
@@ -72,7 +73,7 @@
   --gradient-surface: linear-gradient(
     180deg,
     color-mix(in oklch, var(--card) 92%, var(--primary)),
-    color-mix(in oklch, var(--card) 92%, var(--secondary))
+    color-mix(in oklch, var(--card) 92%, var(--surface-warm))
   );
 }
 
@@ -85,8 +86,8 @@
   --popover-foreground: oklch(0.98 0.01 85.5);
   --primary: oklch(0.72 0.08 185);
   --primary-foreground: oklch(0.15 0.015 185);
-  --secondary: oklch(0.32 0.03 85);
-  --secondary-foreground: oklch(0.95 0.02 85);
+  --surface-warm: oklch(0.32 0.03 85);
+  --surface-warm-foreground: oklch(0.95 0.02 85);
   --muted: oklch(0.28 0.015 185);
   --muted-foreground: oklch(0.72 0.01 85.5);
   --accent: oklch(0.32 0.03 280);
@@ -116,6 +117,19 @@
 }
 
 @theme inline {
+  /* Melocotón de marca (ancla #c4785a ≈ 600). Usado por ui.colors.secondary. */
+  --color-peach-50: #fdf6f3;
+  --color-peach-100: #fbeae3;
+  --color-peach-200: #f5d0c4;
+  --color-peach-300: #ebb39f;
+  --color-peach-400: #de9173;
+  --color-peach-500: #d07a58;
+  --color-peach-600: #c4785a;
+  --color-peach-700: #a35f46;
+  --color-peach-800: #864f3c;
+  --color-peach-900: #6f4335;
+  --color-peach-950: #3b221a;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -124,8 +138,12 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
+  /* secondary plano = melocotón (Badge bg-secondary, etc.). Escala Nuxt UI: peach. */
+  --color-secondary: var(--color-peach-600);
+  --color-secondary-foreground: #ffffff;
+  /* Superficie cálida crema (no confundir con secondary): */
+  --color-surface-warm: var(--surface-warm);
+  --color-surface-warm-foreground: var(--surface-warm-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);

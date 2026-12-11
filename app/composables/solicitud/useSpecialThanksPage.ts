@@ -60,7 +60,7 @@ export const useSpecialThanksPage = () => {
       descripcion: "Solicitud en proceso de firmado"
     },
     {
-      id: "ENVIADO_PENDIENTE_APROBACION",
+      id: "EVALUACION_FINAL",
       nombre: "Enviado para aprobación",
       descripcion: "Solicitud enviada y pendiente de aprobación"
     }

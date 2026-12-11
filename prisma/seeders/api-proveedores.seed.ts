@@ -8,7 +8,7 @@
  */
 import { config as loadEnv } from "dotenv";
 import { resolve } from "node:path";
-import type { PrismaClient } from "../generated/prisma/client";
+import type { Prisma, PrismaClient } from "../generated/prisma/client";
 
 type TipoAuth = "BASIC" | "BEARER_TOKEN" | "OAUTH2_PASSWORD" | "API_KEY" | "NONE";
 type Ambiente = "development" | "production";
@@ -21,6 +21,13 @@ export type ApiEndpointSeed = {
   params?: Record<string, string>
   body_estructura?: Record<string, unknown>
   client_id?: string
+};
+
+const toJsonInput = (
+  value: Record<string, unknown> | undefined
+): Prisma.InputJsonValue | undefined => {
+  if (value === undefined) return undefined;
+  return value as Prisma.InputJsonValue;
 };
 
 export type ApiProveedorSeed = {
@@ -376,7 +383,7 @@ function hydrateSisu(): ApiProveedorSeed[] {
   return rows;
 }
 
-/** Preferido: fila activa según KIAI_ENV. Export para sync puntual. */
+/** Preferido: fila activa según NUXT_KIAI_ENV. Export para sync puntual. */
 export function buildKiai(): ApiProveedorSeed | null {
   return hydrateKiai().find(p => p.activo) ?? hydrateKiai()[0] ?? null;
 }
@@ -386,7 +393,7 @@ function hydrateKiai(): ApiProveedorSeed[] {
   const catalog = catalogByCodigo("KIAI");
   if (!catalog) return [];
 
-  const preferred = preferredAmbiente("KIAI_ENV", "NUXT_KIAI_ENV");
+  const preferred = ambiente(pick("NUXT_KIAI_ENV"));
   const rows: ApiProveedorSeed[] = [];
 
   for (const amb of ["development", "production"] as Ambiente[]) {
@@ -618,8 +625,8 @@ export async function seedApiProveedores(prisma: PrismaClient): Promise<{
           nombre: endpoint.nombre,
           url: endpoint.url,
           metodo: endpoint.metodo,
-          params: endpoint.params ?? undefined,
-          body_estructura: endpoint.body_estructura ?? undefined,
+          params: toJsonInput(endpoint.params),
+          body_estructura: toJsonInput(endpoint.body_estructura),
           client_id: endpoint.client_id ?? null,
           activo: true,
           created_at: now,
@@ -629,8 +636,8 @@ export async function seedApiProveedores(prisma: PrismaClient): Promise<{
           nombre: endpoint.nombre,
           url: endpoint.url,
           metodo: endpoint.metodo,
-          params: endpoint.params ?? undefined,
-          body_estructura: endpoint.body_estructura ?? undefined,
+          params: toJsonInput(endpoint.params),
+          body_estructura: toJsonInput(endpoint.body_estructura),
           ...(endpoint.client_id ? { client_id: endpoint.client_id } : {}),
           updated_at: now
         }

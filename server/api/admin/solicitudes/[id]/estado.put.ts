@@ -3,6 +3,7 @@ import { defineEventHandler, getRouterParam, readValidatedBody, setResponseStatu
 import prisma from "~~/lib/prisma";
 import { CustomResponse } from "~~/server/utils/customResponse";
 import notificationService from "~~/server/services/notification.service";
+import { puedeTransicionarEstadoAdmin } from "~~/shared/utils/solicitud-estado-transiciones";
 import { z } from "zod";
 
 // Schema de validación para cambiar estado
@@ -14,6 +15,9 @@ const cambiarEstadoSchema = z.object({
 // Mensajes legibles por estado para el cuerpo de la notificación al solicitante
 const MENSAJE_POR_ESTADO: Record<string, string> = {
   APROBADA: "Tu solicitud de crédito ha sido aprobada.",
+  EVALUACION_FINAL:
+    "Tu solicitud firmada pasó a evaluación final.",
+  DESEMBOLSADO: "Tu crédito ha sido desembolsado.",
   DESESTIMADA: "Tu solicitud de crédito ha sido desestimada por falta de requisitos.",
   RECHAZADA: "Tu solicitud de crédito ha sido rechazada.",
   CANCELADA: "Tu solicitud de crédito ha sido cancelada.",
@@ -23,6 +27,8 @@ const MENSAJE_POR_ESTADO: Record<string, string> = {
 // Títulos legibles por estado (campo `titulo` de la notificación)
 const TITULO_POR_ESTADO: Record<string, string> = {
   APROBADA: "Solicitud aprobada",
+  EVALUACION_FINAL: "Solicitud en evaluación final",
+  DESEMBOLSADO: "Crédito desembolsado",
   DESESTIMADA: "Solicitud desestimada",
   RECHAZADA: "Solicitud rechazada",
   CANCELADA: "Solicitud cancelada",
@@ -47,6 +53,15 @@ export default defineEventHandler(async (event: H3Event) => {
     if (!solicitud) {
       setResponseStatus(event, 404);
       return CustomResponse.error("Solicitud no encontrada", "Recurso no encontrado");
+    }
+
+    const transicion = puedeTransicionarEstadoAdmin(
+      solicitud.estado,
+      payload.estado
+    );
+    if (!transicion.ok) {
+      setResponseStatus(event, 400);
+      return CustomResponse.error(transicion.message, "Transición no permitida");
     }
 
     const session = await getUserSession(event).catch(() => null);

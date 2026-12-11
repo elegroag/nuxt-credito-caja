@@ -14,7 +14,7 @@
       >
     </div>
 
-    <nav class="flex-1 overflow-y-auto px-3 py-4">
+    <nav class="sidebar-nav-scroll flex-1 overflow-y-auto px-3 py-4">
       <template v-for="(group, sectionName) in groupedNavItems" :key="sectionName">
         <button
           v-if="isSectionCollapsible(sectionName) && !sidebarCollapsed && group.length > 0"
@@ -107,7 +107,7 @@
       </UButton>
     </div>
 
-    <nav class="overflow-y-auto px-3 py-4">
+    <nav class="sidebar-nav-scroll overflow-y-auto px-3 py-4">
       <template v-for="(group, sectionName) in groupedNavItems" :key="sectionName">
         <button
           v-if="isSectionCollapsible(sectionName) && group.length > 0"
@@ -154,7 +154,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { X } from "@lucide/vue";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "#shared/types/layout";
@@ -162,15 +162,17 @@ import type { NavItem } from "#shared/types/layout";
 import { useDashboardLayout } from "~/composables/layout/useDashboardLayout";
 import { usePermissions } from "~/composables/usePermissions";
 
-const COLLAPSIBLE_SECTIONS = new Set(["ADMINISTRACIÓN", "PARAMETRIZACIÓN"]);
+const COLLAPSIBLE_SECTIONS = new Set(["GENERAL", "ADMINISTRACIÓN", "PARAMETRIZACIÓN"]);
+
+const route = useRoute();
 
 const { session, sidebarOpen, sidebarCollapsed, groupedNavItems, isActive, _abbr } =
   useDashboardLayout();
 
 const { getPrimaryRoleDisplay } = usePermissions();
 
-/** true = sección expandida (solo colapsables). Por defecto collapsed. */
-const expandedSections = ref<Record<string, boolean>>({});
+/** true = sección expandida (solo colapsables). GENERAL abierta por defecto. */
+const expandedSections = ref<Record<string, boolean>>({ GENERAL: true });
 
 const isSectionCollapsible = (sectionName: string | number): boolean => {
   return COLLAPSIBLE_SECTIONS.has(String(sectionName));
@@ -180,22 +182,31 @@ const sectionHasActiveItem = (group: NavItem[]): boolean => {
   return group.some(item => isActive(item.to));
 };
 
-const isSectionOpen = (sectionName: string | number, group: NavItem[]): boolean => {
+const isSectionOpen = (sectionName: string | number, _group: NavItem[]): boolean => {
   const name = String(sectionName);
   if (!isSectionCollapsible(name)) return true;
-  if (sectionHasActiveItem(group)) return true;
   return expandedSections.value[name] === true;
 };
 
-const toggleSection = (sectionName: string | number, group: NavItem[]): void => {
+const toggleSection = (sectionName: string | number, _group: NavItem[]): void => {
   const name = String(sectionName);
   if (!isSectionCollapsible(name)) return;
-  if (sectionHasActiveItem(group)) {
-    expandedSections.value[name] = true;
-    return;
-  }
   expandedSections.value[name] = !expandedSections.value[name];
 };
+
+/** Al navegar a un ítem del grupo, abre la sección (el usuario puede volver a colapsarla). */
+watch(
+  () => route.path,
+  () => {
+    for (const [sectionName, group] of Object.entries(groupedNavItems.value)) {
+      if (!isSectionCollapsible(sectionName)) continue;
+      if (sectionHasActiveItem(group)) {
+        expandedSections.value[sectionName] = true;
+      }
+    }
+  },
+  { immediate: true }
+);
 
 const sidebarDesktopClasses = computed(() => {
   const baseClasses =
@@ -232,3 +243,27 @@ const getMobileMenuItemClasses = (href: string) => {
   return cn(baseClasses, activeClasses);
 };
 </script>
+
+<style scoped>
+.sidebar-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--sidebar-foreground) 35%, transparent) transparent;
+}
+
+.sidebar-nav-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--sidebar-foreground) 35%, transparent);
+  border-radius: 9999px;
+}
+
+.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--sidebar-foreground) 55%, transparent);
+}
+</style>

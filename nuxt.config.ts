@@ -47,7 +47,17 @@ export default defineNuxtConfig({
 
   ui: {
     theme: {
-      colors: ["primary", "secondary", "accent", "destructive", "muted"]
+      colors: [
+        "primary",
+        "secondary",
+        "success",
+        "info",
+        "warning",
+        "error",
+        "accent",
+        "destructive",
+        "muted"
+      ]
     }
   },
 

@@ -3,8 +3,8 @@
  *
  * Uso: pnpm db:ensure-schema
  */
-import prisma from "../../lib/prisma.ts";
-import { ensureKnownSchemaColumns } from "./ensure-schema-columns";
+import prisma from "../lib/prisma.ts";
+import { ensureKnownSchemaColumns } from "./seeders/ensure-schema-columns";
 
 async function main() {
   const info = await prisma.$queryRawUnsafe<

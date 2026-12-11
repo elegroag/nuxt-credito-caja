@@ -68,7 +68,7 @@
     <div class="space-y-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <div class="h-8 w-1 bg-secondary rounded-full" />
+          <div class="h-8 w-1 bg-surface-warm rounded-full" />
           <h3 class="text-sm font-bold uppercase tracking-wider text-muted-foreground">
             Referencias personales
           </h3>

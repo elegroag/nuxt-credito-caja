@@ -22,7 +22,7 @@ export function useHealthCheck() {
     if (connectionError.value)
       return "bg-destructive/10 text-destructive border-destructive/20";
     if (isConnected.value)
-      return "bg-secondary/10 text-secondary border-secondary/20";
+      return "bg-surface-warm/10 text-surface-warm-foreground border-surface-warm/20";
     return "bg-muted text-muted-foreground border-border";
   });
 

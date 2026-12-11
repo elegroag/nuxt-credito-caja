@@ -127,7 +127,7 @@ export const ESTADOS_DISPONIBLES = [
   "Firmado",
   "Aprobado",
   "Rechazado",
-  "Enviado (pendiente de aprobación)",
+  "Evaluación final",
   "Enviado",
   "Desiste"
 ] as const;

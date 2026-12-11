@@ -12,6 +12,8 @@ const {
   loading,
   error,
   loadingFirmado: _loadingFirmado,
+  loadingDesembolso,
+  puedeDesembolsar,
   estadosTimeline,
   fmtMoney,
   fmtDate,
@@ -25,7 +27,8 @@ const {
   eliminarDocumento,
   goBack,
   cargarSolicitud,
-  iniciarFirmado
+  iniciarFirmado,
+  marcarDesembolsado
 } = useShowSolicitud();
 
 const _handleIniciarFirmado = async () => {
@@ -42,6 +45,9 @@ const _handleIniciarFirmado = async () => {
 
 const documentoAEliminar = ref<Record<string, unknown> | null>(null);
 const confirmDeleteOpen = ref(false);
+const confirmDesembolsoOpen = ref(false);
+const mensajeDesembolsoError = ref("");
+const modalDesembolsoErrorOpen = ref(false);
 
 const handleEliminarDocumento = async () => {
   if (!documentoAEliminar.value) return;
@@ -52,6 +58,18 @@ const handleEliminarDocumento = async () => {
     alert("Documento eliminado exitosamente");
   } else {
     alert("Error al eliminar el documento");
+  }
+};
+
+const confirmarDesembolso = async () => {
+  const resultado = await marcarDesembolsado();
+  if (resultado.success) {
+    confirmDesembolsoOpen.value = false;
+  } else {
+    confirmDesembolsoOpen.value = false;
+    mensajeDesembolsoError.value
+      = resultado.message || "No se pudo marcar la solicitud como desembolsada.";
+    modalDesembolsoErrorOpen.value = true;
   }
 };
 </script>
@@ -69,29 +87,43 @@ const handleEliminarDocumento = async () => {
           </p>
         </div>
       </div>
-      <div v-if="solicitud" class="flex items-center gap-2">
+      <div v-if="solicitud" class="flex flex-wrap items-center gap-2">
         <UButton
-          variant="outline"
+          variant="solid"
           color="neutral"
           icon="i-lucide-file-signature"
+          class="bg-[#c4785a] text-white hover:bg-[#b0694c] active:bg-[#9f5e44] disabled:bg-[#c4785a]"
           :to="`/admin/firmas/firmado/${solicitud.numero_solicitud}`"
         >
           Gestionar Firmantes
         </UButton>
         <UButton
-          variant="outline"
-          color="neutral"
+          variant="solid"
+          color="success"
           icon="i-lucide-scroll-text"
           :to="`/admin/solicitudes/pagare/${solicitud.numero_solicitud}`"
         >
           Pagaré
         </UButton>
         <UButton
+          variant="solid"
           color="primary"
           icon="i-lucide-clipboard-list"
           :to="`/admin/solicitudes/acciones/${solicitud.numero_solicitud}`"
         >
           Registrar Acción
+        </UButton>
+        <UButton
+          v-if="puedeDesembolsar"
+          variant="solid"
+          color="neutral"
+          icon="i-lucide-banknote"
+          class="bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 disabled:bg-rose-600"
+          :loading="loadingDesembolso"
+          :disabled="loadingDesembolso"
+          @click="confirmDesembolsoOpen = true"
+        >
+          Desembolsar
         </UButton>
       </div>
     </div>
@@ -546,6 +578,65 @@ const handleEliminarDocumento = async () => {
             </UButton>
             <UButton color="destructive" icon="i-lucide-trash-2" @click="handleEliminarDocumento">
               Eliminar
+            </UButton>
+          </div>
+        </template>
+      </UModal>
+
+      <!-- Modal: confirmar desembolso -->
+      <UModal
+        v-model:open="confirmDesembolsoOpen"
+        title="Confirmar desembolso"
+        :ui="{ footer: 'justify-end' }"
+        :prevent-close="loadingDesembolso"
+      >
+        <template #body>
+          <p class="text-sm text-muted-foreground">
+            ¿Confirma marcar la solicitud
+            <strong class="text-foreground">{{ solicitud?.numero_solicitud }}</strong>
+            como
+            <strong class="text-foreground">Desembolsado</strong>?
+            Esta acción actualizará el estado del proceso y notificará al solicitante.
+          </p>
+        </template>
+        <template #footer>
+          <div class="flex justify-end gap-3">
+            <UButton
+              variant="outline"
+              color="neutral"
+              :disabled="loadingDesembolso"
+              @click="confirmDesembolsoOpen = false"
+            >
+              Cancelar
+            </UButton>
+            <UButton
+              color="neutral"
+              icon="i-lucide-banknote"
+              class="bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 disabled:bg-rose-600"
+              :loading="loadingDesembolso"
+              :disabled="loadingDesembolso"
+              @click="confirmarDesembolso"
+            >
+              Sí, desembolsar
+            </UButton>
+          </div>
+        </template>
+      </UModal>
+
+      <UModal v-model:open="modalDesembolsoErrorOpen" title="Error al desembolsar">
+        <template #body>
+          <p class="text-sm text-muted-foreground">
+            {{ mensajeDesembolsoError }}
+          </p>
+        </template>
+        <template #footer>
+          <div class="flex justify-end">
+            <UButton
+              variant="outline"
+              color="neutral"
+              @click="modalDesembolsoErrorOpen = false"
+            >
+              Cerrar
             </UButton>
           </div>
         </template>

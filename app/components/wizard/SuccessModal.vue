@@ -13,7 +13,7 @@
         @click.stop
       >
         <div
-          class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-secondary/20 text-secondary"
+          class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success/20 text-success"
         >
           <CheckCircle2 class="h-6 w-6" />
         </div>
@@ -23,7 +23,7 @@
         <p class="text-sm text-muted-foreground mb-4">
           Tu solicitud fue enviada y quedó en estado
           <span
-            class="font-bold text-secondary-foreground bg-secondary/30 px-1.5 py-0.5 rounded"
+            class="font-bold text-success-foreground bg-success/30 px-1.5 py-0.5 rounded"
           >Postulado</span>.
         </p>
 

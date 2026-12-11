@@ -1,4 +1,4 @@
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useApi } from "~/composables/useApi";
 import { useSession } from "~/composables/useSession";
@@ -6,7 +6,7 @@ import { useSession } from "~/composables/useSession";
 export function useShowSolicitud() {
   const route = useRoute();
   const router = useRouter();
-  const { getJson, postJson, urlFor } = useApi();
+  const { getJson, postJson, putJson, urlFor } = useApi();
   const { ready, authHeader } = useSession();
 
   const solicitudId = route.params.id as string;
@@ -14,6 +14,11 @@ export function useShowSolicitud() {
   const loading = ref(true);
   const error = ref<string | null>(null);
   const loadingFirmado = ref(false);
+  const loadingDesembolso = ref(false);
+
+  const puedeDesembolsar = computed(
+    () => solicitud.value?.estado === "EVALUACION_FINAL"
+  );
 
   // Funciones de utilidad
   const fmtMoney = (value: number | undefined) => {
@@ -256,8 +261,8 @@ export function useShowSolicitud() {
       descripcion: "Documento firmado digitalmente"
     },
     {
-      id: "ENVIADO_PENDIENTE_APROBACION",
-      nombre: "Enviado (pendiente de aprobación)",
+      id: "EVALUACION_FINAL",
+      nombre: "Evaluación final",
       descripcion: "Solicitud en evaluación final"
     },
     {
@@ -301,6 +306,48 @@ export function useShowSolicitud() {
     }
   };
 
+  /** EVALUACION_FINAL → DESEMBOLSADO (solo desde UI de detalle). */
+  const marcarDesembolsado = async () => {
+    if (!solicitud.value || !puedeDesembolsar.value) {
+      return {
+        success: false,
+        message: "La solicitud no está en evaluación final"
+      };
+    }
+
+    loadingDesembolso.value = true;
+    try {
+      await ready;
+      const response = await putJson<{
+        success: boolean
+        data: unknown
+        message: string
+      }>(
+        `/api/admin/solicitudes/${solicitudId}/estado`,
+        { estado: "DESEMBOLSADO" },
+        { auth: true }
+      );
+
+      if (response.success) {
+        await cargarSolicitud();
+        return {
+          success: true,
+          message: response.message || "Solicitud marcada como desembolsada"
+        };
+      }
+      throw new Error(response.message || "Error al marcar desembolso");
+    } catch (e: unknown) {
+      console.error("Error al marcar desembolso:", e);
+      const message = e instanceof Error ? e.message : String(e);
+      return {
+        success: false,
+        message: message || "Error al marcar la solicitud como desembolsada"
+      };
+    } finally {
+      loadingDesembolso.value = false;
+    }
+  };
+
   // Navegación
   const goBack = () => {
     router.back();
@@ -322,6 +369,8 @@ export function useShowSolicitud() {
     error,
     solicitudId,
     loadingFirmado,
+    loadingDesembolso,
+    puedeDesembolsar,
     estadosTimeline,
 
     // Funciones de utilidad
@@ -346,7 +395,8 @@ export function useShowSolicitud() {
     // Función principal
     cargarSolicitud,
 
-    // Funciones de firmado
-    iniciarFirmado
+    // Funciones de firmado / desembolso
+    iniciarFirmado,
+    marcarDesembolsado
   };
 }

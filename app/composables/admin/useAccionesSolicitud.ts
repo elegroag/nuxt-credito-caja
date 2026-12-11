@@ -2,6 +2,10 @@ import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useApi } from "~/composables/useApi";
 import { useSession } from "~/composables/useSession";
+import {
+  estadoDestinoAprobacionAdmin,
+  esSeleccionAprobacionAdmin
+} from "~~/shared/utils/solicitud-estado-transiciones";
 
 export function useAccionesSolicitud() {
   const route = useRoute();
@@ -124,6 +128,17 @@ export function useAccionesSolicitud() {
     return solicitud.value && estadoSeleccionado.value !== solicitud.value.estado;
   });
 
+  /** Destino de «Aprobar»: evaluación final si ya está firmada. */
+  const seleccionarAprobacion = () => {
+    const actual = solicitud.value?.estado || estadoSeleccionado.value;
+    estadoSeleccionado.value = estadoDestinoAprobacionAdmin(actual);
+  };
+
+  const esAprobacionSeleccionada = computed(() => {
+    const actual = solicitud.value?.estado || "";
+    return esSeleccionAprobacionAdmin(actual, estadoSeleccionado.value);
+  });
+
   // Obtener nombre del estado
   const getNombreEstado = (estadoId: string): string => {
     const estado = estados.value.find((e) => e.id === estadoId);
@@ -157,6 +172,8 @@ export function useAccionesSolicitud() {
     notificacion,
     estadoActualInfo,
     estadoCambiado,
+    esAprobacionSeleccionada,
+    seleccionarAprobacion,
     cargarSolicitud,
     cargarEstados,
     registrarAccion,

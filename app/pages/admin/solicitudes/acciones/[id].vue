@@ -9,7 +9,7 @@
           @click="volverADetalle()"
         >
           <ChevronLeft class="h-4 w-4 mr-2" />
-          Volver a Detalles
+          Volver
         </UButton>
         <div>
           <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
@@ -128,9 +128,9 @@
               <UButton
                 type="button"
                 color="primary"
-                :variant="estadoSeleccionado === 'APROBADA' ? 'solid' : 'outline'"
+                :variant="esAprobacionSeleccionada ? 'solid' : 'outline'"
                 class="gap-2 justify-center"
-                @click="estadoSeleccionado = 'APROBADA'"
+                @click="seleccionarAprobacion"
               >
                 <CheckCircle class="h-4 w-4" />
                 Aprobar
@@ -393,6 +393,8 @@ const {
   notificacion,
   estadoActualInfo,
   estadoCambiado,
+  esAprobacionSeleccionada,
+  seleccionarAprobacion,
   cargarSolicitud,
   registrarAccion,
   getNombreEstado,

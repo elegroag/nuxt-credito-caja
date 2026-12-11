@@ -321,10 +321,10 @@ onMounted(() => {
       <div class="flex items-center gap-3">
         <UButton
           :to="`/admin/solicitudes/show/${solicitudId}`"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-arrow-left"
+          variant="outline"
+          icon="i-lucide-chevron-left"
           label="Volver"
+          class="shrink-0"
         />
         <div>
           <h1 class="text-2xl font-bold tracking-tight text-foreground">Pagaré en blanco</h1>

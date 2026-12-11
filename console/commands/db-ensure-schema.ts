@@ -12,7 +12,7 @@ export default defineCommand({
     out.info("Verificando columnas conocidas…");
     return await runTsx({
       cwd: ROOT,
-      script: "prisma/seeders/ensure-schema.ts"
+      script: "prisma/ensure-schema.ts"
     });
   }
 });

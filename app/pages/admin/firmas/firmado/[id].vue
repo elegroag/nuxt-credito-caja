@@ -3,7 +3,7 @@
     <div class="container mx-auto py-8 px-4 max-w-7xl">
       <!-- Header -->
       <div class="mb-6 flex items-center gap-4">
-        <UButton variant="outline" color="neutral" @click="volver">
+        <UButton variant="outline" class="shrink-0" @click="volver">
           <UIcon name="i-lucide-chevron-left" class="w-4 h-4 mr-2" />
           Volver
         </UButton>

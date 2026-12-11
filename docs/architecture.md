@@ -224,7 +224,7 @@ host: process.env.NUXT_HOST || "localhost"
 | Adapter runtime | `@prisma/adapter-mariadb` |
 | Carga de `.env` | Manual vía `prisma.config.ts` con `import dotenv` |
 | Migraciones | `pnpm db:migrate` (`prisma migrate dev`) |
-| Seeder | `pnpm db:seed` ejecuta `tsx prisma/seeders/seed-database.ts` |
+| Seeder | `pnpm db:seed` ejecuta `tsx prisma/seed-database.ts` |
 | Conexión | `DATABASE_ENV` selecciona entre `DATABASE_URL_DEV` y `DATABASE_URL_PRO` |
 
 ### 4.1 `prisma.config.ts`
@@ -238,7 +238,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "tsx prisma/seeders/seed-database.ts"
+    seed: "tsx prisma/seed-database.ts"
   },
   datasource: {
     url: process.env.DATABASE_ENV === "pro"

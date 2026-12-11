@@ -95,7 +95,7 @@
             <span class="text-sm font-medium capitalize">{{ rol.rol }}</span>
             <div class="flex items-center gap-2">
               <span class="text-sm font-semibold">{{ rol.count }}</span>
-              <div class="w-16 bg-secondary rounded-full h-2">
+              <div class="w-16 bg-surface-warm rounded-full h-2">
                 <div
                   class="h-2 rounded-full bg-primary"
                   :style="{ width: `${(rol.count / totalUsuarios) * 100}%` }"

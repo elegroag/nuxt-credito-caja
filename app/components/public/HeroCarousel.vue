@@ -121,7 +121,7 @@ const alignClass = (align?: string) => {
     @mouseleave="startAutoplay"
   >
     <div
-      class="absolute inset-0 bg-linear-to-br from-background via-background to-secondary/30 pointer-events-none"
+      class="absolute inset-0 bg-linear-to-br from-background via-background to-surface-warm/30 pointer-events-none"
     ></div>
     <div
       class="absolute inset-0 opacity-[0.02] pointer-events-none"
@@ -222,7 +222,7 @@ const alignClass = (align?: string) => {
                   class="inline-flex items-center justify-center px-8 py-4 font-medium rounded-xl border transition-colors"
                   :class="slide.imagen
                     ? 'bg-white/10 text-white border-white/30 hover:bg-white/20'
-                    : 'bg-card text-foreground border-border hover:bg-secondary'"
+                    : 'bg-card text-foreground border-border hover:bg-surface-warm'"
                 >
                   {{ slide.secondary_label }}
                 </a>

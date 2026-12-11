@@ -79,7 +79,7 @@ export const useSolicitudDetailsPage = () => {
       descripcion: "La solicitud ha sido firmada y está lista para ser enviada"
     },
     {
-      id: "ENVIADO_PENDIENTE_APROBACION",
+      id: "EVALUACION_FINAL",
       nombre: "En Proceso de Aprobación",
       descripcion: "La solicitud está siendo evaluada por el comité de crédito"
     }

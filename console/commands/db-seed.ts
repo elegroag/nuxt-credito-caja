@@ -6,13 +6,13 @@ import { defineCommand } from "../types";
 export default defineCommand({
   name: "db:seed",
   group: "Base de datos",
-  description: "Ejecuta el seed de desarrollo (prisma/seeders/seed-database.ts)",
+  description: "Ejecuta el seed de desarrollo (prisma/seed-database.ts)",
   usage: "db:seed",
   async run() {
     out.info("Ejecutando seed de desarrollo…");
     return await runTsx({
       cwd: ROOT,
-      script: "prisma/seeders/seed-database.ts"
+      script: "prisma/seed-database.ts"
     });
   }
 });

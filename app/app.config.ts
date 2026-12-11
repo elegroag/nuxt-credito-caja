@@ -1,10 +1,13 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      neutral: "zinc",
       primary: "indigo",
-      error: "red"
+      secondary: "peach",
+      success: "emerald",
+      info: "sky",
+      warning: "amber",
+      error: "red",
+      neutral: "zinc"
     }
   }
 });
-

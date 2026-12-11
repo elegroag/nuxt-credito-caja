@@ -178,7 +178,7 @@ const getColorClass = (color: string) => {
   const map: Record<string, string> = {
     primary: "bg-primary/10 text-primary group-hover:bg-primary/20",
     accent: "bg-accent/10 text-accent group-hover:bg-accent/20",
-    secondary: "bg-secondary/10 text-secondary group-hover:bg-secondary/20",
+    secondary: "bg-surface-warm/10 text-surface-warm-foreground group-hover:bg-surface-warm/20",
     muted: "bg-muted text-muted-foreground group-hover:bg-muted-foreground/10"
   };
   return map[color] || map.primary;

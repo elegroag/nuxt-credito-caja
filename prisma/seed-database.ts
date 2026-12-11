@@ -1,28 +1,36 @@
-import prisma from "../../lib/prisma.ts";
-import { estadosSolicitud } from "./estados-solicitud.seed";
-import { users } from "./users.seed";
-import { empresasConvenio } from "./empresas-convenio.seed";
-import { modulesSeed, routePermissionsSeed } from "./modules.seed";
-import { notifications } from "./notifications.seed";
-import { numeroSolicitudes } from "./numero-solicitudes.seed";
-import { pdfsGenerados } from "./pdfs-generados.seed";
-import { personalAccessTokens } from "./personal-access-tokens.seed";
-import { roles } from "./roles.seed";
-import { permissions, rolePermissionMap } from "./permissions.seed";
-import { sessions } from "./sessions.seed";
-import { solicitudDocumentos } from "./solicitud-documentos.seed";
-import { solicitudPayload } from "./solicitud-payload.seed";
-import { solicitudSolicitante } from "./solicitud-solicitante.seed";
-import { solicitudTimeline } from "./solicitud-timeline.seed";
-import { solicitudesCredito } from "./solicitudes-credito.seed";
-import { tipoDocumentos } from "./tipo-documentos.seed";
-import { firmantesSolicitud } from "./firmantes-solicitud.seed";
-import { configurations } from "./configurations.seed";
-import { seedCmsContenido } from "./cms-contenido.seed";
+import prisma from "../lib/prisma.ts";
+import { estadosSolicitud } from "./seeders/estados-solicitud.seed";
+import { users } from "./seeders/users.seed";
+import { empresasConvenio } from "./seeders/empresas-convenio.seed";
+import { modulesSeed, routePermissionsSeed } from "./seeders/modules.seed";
+import { notifications } from "./seeders/notifications.seed";
+import { numeroSolicitudes } from "./seeders/numero-solicitudes.seed";
+import { pdfsGenerados } from "./seeders/pdfs-generados.seed";
+import { personalAccessTokens } from "./seeders/personal-access-tokens.seed";
+import { roles } from "./seeders/roles.seed";
+import { permissions, rolePermissionMap } from "./seeders/permissions.seed";
+import { sessions } from "./seeders/sessions.seed";
+import { solicitudDocumentos } from "./seeders/solicitud-documentos.seed";
+import { solicitudPayload } from "./seeders/solicitud-payload.seed";
+import { solicitudSolicitante } from "./seeders/solicitud-solicitante.seed";
+import { solicitudTimeline } from "./seeders/solicitud-timeline.seed";
+import { solicitudesCredito } from "./seeders/solicitudes-credito.seed";
+import { tipoDocumentos } from "./seeders/tipo-documentos.seed";
+import { firmantesSolicitud } from "./seeders/firmantes-solicitud.seed";
+import { configurations } from "./seeders/configurations.seed";
+import { seedCmsContenido } from "./seeders/cms-contenido.seed";
+import { ensureKnownSchemaColumns } from "./seeders/ensure-schema-columns";
 import bcrypt from "bcryptjs";
 
 async function main() {
   console.log("Seeding database...");
+
+  console.log("Verificando columnas/índices mínimos de schema...");
+  const schemaResult = await ensureKnownSchemaColumns(prisma);
+  if (schemaResult.added.length > 0) {
+    console.log(`  + aplicados: ${schemaResult.added.join(", ")}`);
+  }
+  console.log("✅ Schema mínimo verificado");
 
   await seedEstadosSolicitud();
   await seedRoles();
@@ -36,16 +44,13 @@ async function main() {
   await seedUsers();
   await seedSessions();
   await seedPersonalAccessTokens();
-  // await seedNotifications();
   await resetUsersAndSolicitudes();
-  await seedUsers();
   await seedNumeroSolicitudes();
   await seedSolicitudesCredito();
   await seedSolicitudSolicitante();
   await seedSolicitudPayload();
   await seedSolicitudTimeline();
   await seedSolicitudDocumentos();
-  // await seedPdfsGenerados();
   await seedFirmantesSolicitud();
   await seedConfigurations();
   const cmsCount = await seedCmsContenido(prisma);
@@ -165,9 +170,7 @@ async function seedRoles() {
       }
     });
   } else if (legacyCodeudor && modernCodeudor) {
-    console.log(
-      "⏭️  Rol legacy 'codeudor' omitido: 'user_codeudor' ya está registrado"
-    );
+    console.log("⏭️  Rol legacy 'codeudor' omitido: 'user_codeudor' ya está registrado");
   }
 
   for (const role of roles) {
@@ -235,7 +238,7 @@ async function seedRolePermissions() {
 
   await prisma.role_permissions.deleteMany({});
 
-  const rows: Array<{ role_id: bigint, permission_id: bigint }> = [];
+  const rows: Array<{ role_id: bigint; permission_id: bigint }> = [];
   for (const role of allRoles) {
     const keys = rolePermissionMap[role.nombre] || [];
     for (const key of keys) {
@@ -313,7 +316,7 @@ async function seedModulePermissions() {
     where: { module_id: { in: mods.map((m) => m.id) } }
   });
 
-  const rows: Array<{ module_id: bigint, permission_id: bigint }> = [];
+  const rows: Array<{ module_id: bigint; permission_id: bigint }> = [];
   for (const mod of modulesSeed) {
     const moduleId = modByKey.get(mod.key);
     if (!moduleId || !mod.permissionKeys?.length) continue;
@@ -492,11 +495,11 @@ async function seedSolicitudesCredito() {
         ...solicitud,
         pdf_generado: solicitud.pdf_generado
           ? {
-            ...solicitud.pdf_generado,
-            generated_at: solicitud.pdf_generado.generated_at
-              ? new Date(solicitud.pdf_generado.generated_at).toISOString()
-              : null
-          }
+              ...solicitud.pdf_generado,
+              generated_at: solicitud.pdf_generado.generated_at
+                ? new Date(solicitud.pdf_generado.generated_at).toISOString()
+                : null
+            }
           : null,
         created_at: new Date(solicitud.created_at).toISOString(),
         updated_at: new Date(solicitud.updated_at).toISOString(),

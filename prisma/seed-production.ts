@@ -7,18 +7,18 @@
  *            SEED_FORCE_PASSWORD=true para resetear hashes al re-ejecutar.
  */
 import bcrypt from "bcryptjs";
-import prisma from "../../lib/prisma.ts";
-import { configurations } from "./configurations.seed";
-import { seedCmsContenido } from "./cms-contenido.seed";
-import { empresasConvenio } from "./empresas-convenio.seed";
-import { estadosSolicitud } from "./estados-solicitud.seed";
-import { modulesSeed, routePermissionsSeed } from "./modules.seed";
-import { permissions, rolePermissionMap } from "./permissions.seed";
-import { roles } from "./roles.seed";
-import { tipoDocumentos } from "./tipo-documentos.seed";
-import { productionUsers } from "./users-production.seed";
-import { seedApiProveedores } from "./api-proveedores.seed";
-import { ensureKnownSchemaColumns } from "./ensure-schema-columns";
+import prisma from "../lib/prisma.ts";
+import { configurations } from "./seeders/configurations.seed";
+import { seedCmsContenido } from "./seeders/cms-contenido.seed";
+import { empresasConvenio } from "./seeders/empresas-convenio.seed";
+import { estadosSolicitud } from "./seeders/estados-solicitud.seed";
+import { modulesSeed, routePermissionsSeed } from "./seeders/modules.seed";
+import { permissions, rolePermissionMap } from "./seeders/permissions.seed";
+import { roles } from "./seeders/roles.seed";
+import { tipoDocumentos } from "./seeders/tipo-documentos.seed";
+import { productionUsers } from "./seeders/users-production.seed";
+import { seedApiProveedores } from "./seeders/api-proveedores.seed";
+import { ensureKnownSchemaColumns } from "./seeders/ensure-schema-columns";
 
 function resolvePassword(isAdmin?: boolean): string {
   const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();

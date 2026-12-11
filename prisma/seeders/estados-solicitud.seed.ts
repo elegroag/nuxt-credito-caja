@@ -20,6 +20,16 @@ export const estadosSolicitud = [
     updated_at: null
   },
   {
+    id: "DESEMBOLSADO",
+    nombre: "Desembolsado",
+    descripcion: "Monto desembolsado al solicitante",
+    orden: 12,
+    color: "#059669",
+    activo: true,
+    created_at: null,
+    updated_at: null
+  },
+  {
     id: "DESESTIMADA",
     nombre: "Desestimada",
     descripcion: "Solicitud desestimada por falta de requisitos",
@@ -50,9 +60,9 @@ export const estadosSolicitud = [
     updated_at: null
   },
   {
-    id: "ENVIADO_PENDIENTE_APROBACION",
-    nombre: "Enviado (pendiente de aprobación)",
-    descripcion: "Solicitud enviada y pendiente de aprobación",
+    id: "EVALUACION_FINAL",
+    nombre: "Evaluación final",
+    descripcion: "Solicitud en evaluación final",
     orden: 6,
     color: "#8B5CF6",
     activo: true,

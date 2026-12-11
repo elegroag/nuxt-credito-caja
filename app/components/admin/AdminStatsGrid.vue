@@ -98,7 +98,7 @@
               <span class="text-sm text-muted-foreground">{{
                 item.count
               }}</span>
-              <div class="w-20 bg-secondary rounded-full h-2">
+              <div class="w-20 bg-surface-warm rounded-full h-2">
                 <div
                   class="h-2 rounded-full"
                   :style="{
@@ -138,7 +138,7 @@
           <div
             v-for="(empresa, index) in stats.topEmpresas"
             :key="empresa.nombre"
-            class="flex items-center justify-between p-3 rounded-lg bg-secondary/50"
+            class="flex items-center justify-between p-3 rounded-lg bg-surface-warm/50"
           >
             <div class="flex items-center gap-3">
               <div

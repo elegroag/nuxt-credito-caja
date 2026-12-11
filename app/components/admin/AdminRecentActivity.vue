@@ -24,7 +24,7 @@
       <div
         v-for="i in 5"
         :key="i"
-        class="flex items-center gap-3 p-3 rounded-lg bg-secondary/50"
+        class="flex items-center gap-3 p-3 rounded-lg bg-surface-warm/50"
       >
         <div class="w-8 h-8 rounded-full bg-muted animate-pulse" />
         <div class="flex-1 space-y-2">
@@ -41,7 +41,7 @@
       <div
         v-for="activity in activities"
         :key="activity.id"
-        class="flex items-center gap-3 p-3 rounded-lg hover:bg-secondary/50 transition-colors"
+        class="flex items-center gap-3 p-3 rounded-lg hover:bg-surface-warm/50 transition-colors"
       >
         <div
           class="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10"
