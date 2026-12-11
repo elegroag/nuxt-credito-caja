@@ -17,7 +17,6 @@ export default defineNuxtConfig({
     "@nuxt/icon",
     "@nuxt/fonts",
     "nuxt-auth-utils",
-    "@nuxt/test-utils/module",
     "@vee-validate/nuxt"
   ],
 
@@ -88,11 +87,9 @@ export default defineNuxtConfig({
     public: {
       environment: env.NODE_ENV || "development"
     },
-    database: {
-      env: env.DATABASE_ENV || "dev",
-      url_pro: env.DATABASE_URL_PRO || "",
-      url_dev: env.DATABASE_URL_DEV || ""
-    },
+    // La conexión a BD NO se expone en runtimeConfig: la resuelven
+    // `lib/prisma.ts` y `prisma.config.ts` leyendo `process.env` directamente
+    // (DATABASE_ENV / DATABASE_URL_PRO / DATABASE_URL_DEV).
     storage: {
       documentsPath: resolve(__dirname, env.STORAGE_DOCUMENTS_PATH || "storage/"),
       logs: resolve(__dirname, env.STORAGE_LOGS_PATH || "storage/"),
@@ -107,7 +104,10 @@ export default defineNuxtConfig({
   alias: {
     "@": fileURLToPath(new URL("./app", import.meta.url)),
     "~": fileURLToPath(new URL("./app", import.meta.url)),
-    ".prisma/client/index-browser": "./node_modules/.prisma/client/index-browser.js",
+    // Prisma 7 genera el cliente en prisma/generated/prisma (ver schema.prisma
+    // → generator output). El paquete `@prisma/client` reexporta desde
+    // `.prisma/client/*`, ruta que ya no existe: se redirige al cliente real.
+    ".prisma/client/index-browser": "./prisma/generated/prisma/browser.ts",
     "@tests": fileURLToPath(new URL("./tests/", import.meta.url)),
     "~~": fileURLToPath(new URL("./", import.meta.url))
   },
@@ -142,7 +142,7 @@ export default defineNuxtConfig({
   vite: {
     resolve: {
       alias: {
-        ".prisma/client/index-browser": "./node_modules/.prisma/client/index-browser.js",
+        ".prisma/client/index-browser": "./prisma/generated/prisma/browser.ts",
         "@": fileURLToPath(new URL("./app", import.meta.url)),
         "~": fileURLToPath(new URL("./app", import.meta.url)),
         "~~": fileURLToPath(new URL("./", import.meta.url)),

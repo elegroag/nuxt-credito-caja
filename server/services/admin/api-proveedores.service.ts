@@ -1,6 +1,6 @@
 import { createError } from "h3";
-import type { Prisma } from "@prisma/client";
 import prisma from "~~/lib/prisma";
+import { Prisma } from "../../../prisma/generated/prisma/client";
 import {
   enforceUnicoActivoPorCodigo,
   invalidateProveedorCache

@@ -740,16 +740,28 @@ interface UserSession {
 
 ## 12. Configuración de entorno (`runtimeConfig`)
 
-Toda la configuración del servidor se centraliza en `nuxt.config.ts → runtimeConfig`. Se selecciona entre dev y pro con sufijos `*_ENV`.
+La configuración del servidor se centraliza en `nuxt.config.ts → runtimeConfig`. Se selecciona entre dev y pro con sufijos `*_ENV`.
+
+### 12.0 Base de datos (fuera de `runtimeConfig`)
+
+La conexión a BD **no** pasa por `runtimeConfig`. La resuelven directamente
+`lib/prisma.ts` y `prisma.config.ts` leyendo `process.env`:
+
+| Vars ENV | Propósito | Consumido por |
+|---|---|---|
+| `DATABASE_ENV` | `dev` / `pro` — decide cuál URL usar | `lib/prisma.ts`, `prisma.config.ts` |
+| `DATABASE_URL_PRO` | Connection string MariaDB (producción) | ídem |
+| `DATABASE_URL_DEV` | Connection string MariaDB (desarrollo) | ídem |
+
+Por eso **no** existen overrides `NUXT_DATABASE_*`: `runtimeConfig.database`
+se eliminó al no tener ningún consumer (era código muerto que solo generaba
+duplicidad y confusion en el `.env`).
 
 ### 12.1 Tabla completa
 
 | Sección | Vars ENV | Propósito |
 |---|---|---|
 | `public.environment` | `NODE_ENV` | `development` / `production` |
-| `database.env` | `DATABASE_ENV` | `dev` / `pro` |
-| `database.url_dev` | `DATABASE_URL_DEV` | Connection string MariaDB |
-| `database.url_pro` | `DATABASE_URL_PRO` | Connection string MariaDB |
 | `storage.*` | `STORAGE_*_PATH` | Rutas de storage local |
 | `apiSISU.*` | `API_SISU_*` | Endpoint Sisu + OAuth |
 | `apiFIRMA.*` | `API_FIRMA_*` | Endpoint FirmaPlus + auth |
