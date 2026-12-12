@@ -42,13 +42,31 @@
           <!-- Estado Description -->
           <div
             v-if="estadoDescripcion"
-            class="mt-4 p-4 rounded-lg bg-muted/50 border border-muted"
+            class="mt-4 rounded-xl border overflow-hidden"
+            :style="calloutStyle"
           >
-            <div class="flex items-start gap-3">
-              <UIcon name="i-lucide-info" class="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
-              <p class="text-sm text-muted-foreground leading-relaxed">
-                {{ estadoDescripcion }}
-              </p>
+            <div class="flex items-start gap-3 p-4">
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                :style="calloutIconStyle"
+              >
+                <UIcon
+                  :name="badgeIcon"
+                  class="h-4 w-4"
+                  :style="{ color: estadoColor || undefined }"
+                />
+              </div>
+              <div class="min-w-0 pt-0.5">
+                <p
+                  class="text-xs font-semibold uppercase tracking-wide"
+                  :style="{ color: estadoColor || undefined }"
+                >
+                  Estado
+                </p>
+                <p class="mt-1 text-sm leading-relaxed text-foreground/80">
+                  {{ estadoDescripcion }}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -59,8 +77,10 @@
             v-if="estadoNombre"
             :color="badgeColor"
             size="lg"
-            variant="subtle"
-            class="font-semibold px-4 py-2"
+            :variant="estadoColor ? 'solid' : 'subtle'"
+            class="font-semibold px-4 py-2 border-0"
+            :class="estadoColor ? 'text-white' : undefined"
+            :style="estadoColor ? { backgroundColor: estadoColor, color: '#fff' } : undefined"
           >
             <UIcon :name="badgeIcon" class="w-4 h-4 mr-2" />
             {{ estadoNombre }}
@@ -88,35 +108,75 @@ const props = withDefaults(defineProps<Props>(), {
 
 const router = useRouter();
 
-// Compute badge color from estado color
-const badgeColor = computed<"neutral" | "destructive" | "primary" | "muted">(() => {
+const hexToRgba = (hex: string, alpha: number): string | undefined => {
+  const raw = hex.replace("#", "").trim();
+  const full
+    = raw.length === 3
+      ? raw
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : raw;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return undefined;
+  const n = Number.parseInt(full, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+const calloutStyle = computed(() => {
+  if (!props.estadoColor) {
+    return {
+      backgroundColor: "var(--ui-bg-muted)",
+      borderColor: "var(--ui-border)"
+    };
+  }
+  return {
+    backgroundColor: hexToRgba(props.estadoColor, 0.12) || undefined,
+    borderColor: hexToRgba(props.estadoColor, 0.35) || props.estadoColor
+  };
+});
+
+const calloutIconStyle = computed(() => {
+  if (!props.estadoColor) {
+    return { backgroundColor: "var(--ui-bg-elevated)" };
+  }
+  return {
+    backgroundColor: hexToRgba(props.estadoColor, 0.18) || undefined
+  };
+});
+
+// Fallback Nuxt UI color when no hex style is applied
+const badgeColor = computed<"neutral" | "destructive" | "primary" | "muted" | "warning">(() => {
   if (!props.estadoColor) return "neutral";
 
-  const colorMap: Record<string, "neutral" | "destructive" | "primary" | "muted"> = {
+  const colorMap: Record<string, "neutral" | "destructive" | "primary" | "muted" | "warning"> = {
     "#6B7280": "neutral",
     "#3B82F6": "primary",
-    "#F59E0B": "muted",
+    "#F59E0B": "warning",
+    "#E89B6B": "warning",
     "#10B981": "primary",
     "#EF4444": "destructive",
     "#8B5CF6": "primary",
-    "#F97316": "muted"
+    "#F97316": "warning"
   };
 
   return colorMap[props.estadoColor] || "neutral";
 });
 
-// Icon based on status
 const badgeIcon = computed(() => {
   if (!props.estadoColor) return "i-lucide-circle";
 
   const iconMap: Record<string, string> = {
-    "#6B7280": "i-lucide-circle",      // neutral
-    "#3B82F6": "i-lucide-clock",       // info
-    "#F59E0B": "i-lucide-hourglass",   // warning
-    "#10B981": "i-lucide-check-circle", // success
-    "#EF4444": "i-lucide-x-circle",    // error
-    "#8B5CF6": "i-lucide-star",        // primary
-    "#F97316": "i-lucide-alert-circle" // warning
+    "#6B7280": "i-lucide-circle",
+    "#3B82F6": "i-lucide-clock",
+    "#F59E0B": "i-lucide-hourglass",
+    "#E89B6B": "i-lucide-hourglass",
+    "#10B981": "i-lucide-check-circle",
+    "#EF4444": "i-lucide-x-circle",
+    "#8B5CF6": "i-lucide-star",
+    "#F97316": "i-lucide-alert-circle"
   };
 
   return iconMap[props.estadoColor] || "i-lucide-circle";

@@ -35,8 +35,9 @@
       </NuxtLink>
 
       <UButton
+        color="neutral"
         variant="outline"
-        class="gap-2 border-purple-200 text-purple-700 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-400 dark:hover:bg-purple-900/20"
+        class="gap-2 border-purple-200 text-purple-700 ring-purple-200 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-400 dark:ring-purple-800 dark:hover:bg-purple-900/20"
         :disabled="!tienePdf"
         @click="$emit('descargar-pdf')"
       >

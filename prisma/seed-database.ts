@@ -33,10 +33,11 @@ async function main() {
   await seedRoutePermissions();
   await seedTipoDocumentos();
   await seedEmpresasConvenio();
+  // Limpiar primero; luego recrear users (FK owner_username de solicitudes)
+  await resetUsersAndSolicitudes();
   await seedUsers();
   await seedSessions();
   await seedPersonalAccessTokens();
-  await resetUsersAndSolicitudes();
   await seedNumeroSolicitudes();
   await seedSolicitudesCredito();
   await seedSolicitudSolicitante();
@@ -132,8 +133,15 @@ async function resetUsersAndSolicitudes() {
   await prisma.solicitud_timeline.deleteMany({});
   await prisma.solicitud_payload.deleteMany({});
   await prisma.solicitud_solicitante.deleteMany({});
+  await prisma.pagares_emitidos.deleteMany({});
+  await prisma.pdfs_generados.deleteMany({});
+  await prisma.procesos_firma.deleteMany({});
+  await prisma.firmar_anexos.deleteMany({});
   await prisma.solicitudes_credito.deleteMany({});
   await prisma.numero_solicitudes.deleteMany({});
+  await prisma.notifications.deleteMany({});
+  await prisma.sessions.deleteMany({});
+  await prisma.personal_access_tokens.deleteMany({});
   await prisma.users.deleteMany({});
   console.log("✅ Users y solicitudes limpiados");
 }
@@ -487,11 +495,11 @@ async function seedSolicitudesCredito() {
         ...solicitud,
         pdf_generado: solicitud.pdf_generado
           ? {
-              ...solicitud.pdf_generado,
-              generated_at: solicitud.pdf_generado.generated_at
-                ? new Date(solicitud.pdf_generado.generated_at).toISOString()
-                : null
-            }
+            ...solicitud.pdf_generado,
+            generated_at: solicitud.pdf_generado.generated_at
+              ? new Date(solicitud.pdf_generado.generated_at).toISOString()
+              : null
+          }
           : null,
         created_at: new Date(solicitud.created_at).toISOString(),
         updated_at: new Date(solicitud.updated_at).toISOString(),

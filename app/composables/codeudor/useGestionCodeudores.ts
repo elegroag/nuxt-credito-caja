@@ -7,8 +7,8 @@ interface ApiResponse<T> {
 
 export type CodeudorHallazgo
   = "YA_VINCULADO_AUTORIZADO"
-    | "YA_VINCULADO_PENDIENTE"
-    | null
+  | "YA_VINCULADO_PENDIENTE"
+  | null
 
 export interface CodeudorVinculo {
   id: number
@@ -22,10 +22,19 @@ export interface CodeudorVinculo {
     username: string
     email: string
     full_name: string | null
+    nombres?: string | null
+    apellidos?: string | null
     tipo_documento: string | null
     numero_documento: string | null
     phone?: string | null
   }
+}
+
+export interface ActualizarCodeudorPayload {
+  nombres: string
+  apellidos: string
+  email: string
+  phone?: string | null
 }
 
 export interface CrearCodeudorPayload {
@@ -59,8 +68,8 @@ const extractApiErrorMessage = (e: unknown, fallback: string): string => {
 
   const fromBody
     = err.data?.error
-      || err.data?.data?.mensaje
-      || err.data?.message;
+    || err.data?.data?.mensaje
+    || err.data?.message;
 
   if (typeof fromBody === "string" && fromBody.trim()) {
     if (
@@ -274,6 +283,54 @@ export const useGestionCodeudores = (options?: {
     }
   };
 
+  const actualizar = async (
+    vinculoId: number,
+    payload: ActualizarCodeudorPayload
+  ): Promise<boolean> => {
+    loading.value = true;
+    error.value = null;
+    successMessage.value = null;
+    infoMessage.value = null;
+    try {
+      const response = await api.putJson<
+        ApiResponse<CodeudorVinculo & { otp_reenviado?: boolean }>
+      >(
+        `/api/codeudores/${vinculoId}`,
+        {
+          nombres: payload.nombres.trim(),
+          apellidos: payload.apellidos.trim(),
+          email: payload.email.trim(),
+          phone: payload.phone?.trim() || null
+        },
+        { auth: true }
+      );
+      if (!response.success || !response.data) {
+        throw new Error(
+          response.error || response.message || "No fue posible actualizar el codeudor"
+        );
+      }
+
+      if (response.data.otp_reenviado) {
+        pendingConfirmId.value = vinculoId;
+        codigo.value = "";
+        successMessage.value
+          = response.message
+          || "Datos actualizados. Se envió un nuevo código al correo.";
+      } else {
+        successMessage.value
+          = response.message || "Datos del codeudor actualizados.";
+      }
+
+      await listar();
+      return true;
+    } catch (e: unknown) {
+      error.value = extractApiErrorMessage(e, "Error al actualizar codeudor");
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  };
+
   return {
     loading,
     confirming,
@@ -289,6 +346,7 @@ export const useGestionCodeudores = (options?: {
     crear,
     confirmar,
     reenviar,
-    eliminar
+    eliminar,
+    actualizar
   };
 };

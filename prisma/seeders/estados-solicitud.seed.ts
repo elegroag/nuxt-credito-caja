@@ -74,7 +74,7 @@ export const estadosSolicitud = [
     nombre: "Enviado para validación",
     descripcion: "Enviado para validación de asesores",
     orden: 3,
-    color: "#F59E0B",
+    color: "#E89B6B",
     activo: true,
     created_at: null,
     updated_at: null

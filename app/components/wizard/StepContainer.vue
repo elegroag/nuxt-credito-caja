@@ -5,10 +5,9 @@
     <div class="flex items-start justify-between gap-3 border-t border-border pt-4">
       <div>
         <UButton
-          v-if="showPrev"
+          v-if="showPrev && currentStep > 0"
           variant="outline"
           type="button"
-          :disabled="currentStep === 0"
           @click="$emit('prev')"
         >
           <ChevronLeft class="mr-2 h-4 w-4" />

@@ -22,6 +22,13 @@ const createCodeudorSchema = z.object({
   titular_user_id: z.number().int().positive().optional()
 });
 
+const updateCodeudorSchema = z.object({
+  nombres: z.string().min(1).max(100),
+  apellidos: z.string().min(1).max(100),
+  email: z.string().email().max(255),
+  phone: z.string().max(20).optional().nullable()
+});
+
 const confirmarSchema = z.object({
   codigo: z.string().min(4).max(10)
 });
@@ -43,6 +50,7 @@ const generateUsername = (numeroDocumento: string) =>
 
 const codeudorService = () => {
   const validateCreate = (payload: unknown) => createCodeudorSchema.parse(payload);
+  const validateUpdate = (payload: unknown) => updateCodeudorSchema.parse(payload);
   const validateConfirmar = (payload: unknown) => confirmarSchema.parse(payload);
 
   const assertCanManage = (roles: string[]) => {
@@ -317,6 +325,8 @@ const codeudorService = () => {
             username: true,
             email: true,
             full_name: true,
+            nombres: true,
+            apellidos: true,
             tipo_documento: true,
             numero_documento: true,
             phone: true
@@ -429,6 +439,87 @@ const codeudorService = () => {
       id: Number(vinculo.id),
       eliminado: true
     };
+  };
+
+  const actualizarDatos = async (
+    vinculoId: number,
+    sessionUser: {
+      id: number | string
+      roles?: string[]
+      full_name?: string | null
+      username?: string
+    },
+    payload: z.infer<typeof updateCodeudorSchema>
+  ) => {
+    const vinculo = await getVinculoOwned(vinculoId, sessionUser);
+    const codeudorId = Number(vinculo.codeudor_user_id);
+    const emailNuevo = payload.email.trim();
+    const emailAnterior = String(vinculo.codeudor.email || "").trim();
+    const emailCambio
+      = emailNuevo.toLowerCase() !== emailAnterior.toLowerCase();
+
+    if (emailCambio) {
+      const emailTaken = await prisma.users.findFirst({
+        where: {
+          email: emailNuevo,
+          NOT: { id: codeudorId }
+        },
+        select: { id: true }
+      });
+      if (emailTaken) {
+        throw createError({
+          statusCode: 409,
+          message: "El correo electrónico ya está en uso por otro usuario"
+        });
+      }
+    }
+
+    const nombres = payload.nombres.trim();
+    const apellidos = payload.apellidos.trim();
+    const fullName = `${nombres} ${apellidos}`.trim();
+
+    await prisma.users.update({
+      where: { id: codeudorId },
+      data: {
+        nombres,
+        apellidos,
+        full_name: fullName,
+        email: emailNuevo,
+        phone: payload.phone?.trim() || null,
+        updated_at: new Date().toISOString()
+      }
+    });
+
+    let otpReenviado = false;
+    if (emailCambio && vinculo.estado !== "autorizado") {
+      const titularNombre = vinculo.titular.full_name || vinculo.titular.username;
+      await applyOtpToVinculo(Number(vinculo.id), emailNuevo, titularNombre);
+      otpReenviado = true;
+    }
+
+    const updated = await prisma.usuarios_codeudores.findUniqueOrThrow({
+      where: { id: vinculo.id },
+      include: {
+        codeudor: {
+          select: {
+            id: true,
+            username: true,
+            email: true,
+            full_name: true,
+            nombres: true,
+            apellidos: true,
+            tipo_documento: true,
+            numero_documento: true,
+            phone: true
+          }
+        }
+      }
+    });
+
+    return serialize({
+      ...updated,
+      otp_reenviado: otpReenviado
+    });
   };
 
   const listarResponsabilidades = async (numeroDocumento: string | null | undefined) => {
@@ -553,12 +644,14 @@ const codeudorService = () => {
 
   return {
     validateCreate,
+    validateUpdate,
     validateConfirmar,
     crearVinculo,
     listarPorTitular,
     confirmarCodigo,
     reenviarCodigo,
     eliminarVinculo,
+    actualizarDatos,
     listarResponsabilidades,
     detalleResponsabilidad
   };

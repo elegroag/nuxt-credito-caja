@@ -561,8 +561,50 @@ export function useWizardSolicitud(_props?: WizardProps) {
     { immediate: true }
   );
 
+  const precargarDatosPrevios = async () => {
+    try {
+      const response = await getJson<{
+        success: boolean;
+        data?: {
+          fecha_expedicion?: string | null;
+          referencias?: {
+            familiares?: Referencia[];
+            personales?: Referencia[];
+          };
+        } | null;
+      }>("/api/solicitudes/datos-previos", { auth: true });
+
+      const prev = response?.data;
+      if (!response?.success || !prev) return;
+
+      if (!form.value.solicitante.fecha_expedicion?.trim() && prev.fecha_expedicion) {
+        form.value.solicitante.fecha_expedicion = prev.fecha_expedicion;
+      }
+
+      const tieneDatos = (lista: Referencia[]) =>
+        lista.some((r) => Boolean(r.nombre_apellidos?.trim() || r.celular?.trim()));
+
+      if (
+        !tieneDatos(form.value.referencias.familiares)
+        && prev.referencias?.familiares?.length
+      ) {
+        form.value.referencias.familiares = prev.referencias.familiares.map((r) => ({ ...r }));
+      }
+
+      if (
+        !tieneDatos(form.value.referencias.personales)
+        && prev.referencias?.personales?.length
+      ) {
+        form.value.referencias.personales = prev.referencias.personales.map((r) => ({ ...r }));
+      }
+    } catch {
+      // Precarga opcional: si falla no bloquea el wizard
+    }
+  };
+
   onMounted(() => {
     loadDataWizard();
+    void precargarDatosPrevios();
     iniciarConsultaRecurrente();
   });
 

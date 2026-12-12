@@ -163,6 +163,14 @@
             </UButton>
             <UButton
               variant="ghost"
+              color="neutral"
+              size="sm"
+              icon="i-lucide-pencil"
+              aria-label="Editar codeudor"
+              @click="askEdit(v)"
+            />
+            <UButton
+              variant="ghost"
               color="error"
               size="sm"
               icon="i-lucide-trash-2"
@@ -173,6 +181,45 @@
         </div>
       </div>
     </UPageCard>
+
+    <UModal v-model:open="editOpen" title="Editar codeudor">
+      <template #body>
+        <UAlert v-if="error" color="error" variant="subtle" :title="error" class="mb-3" />
+        <p class="text-sm text-muted-foreground mb-4">
+          Documento
+          <strong class="text-foreground">
+            {{ editing?.codeudor.tipo_documento }} {{ editing?.codeudor.numero_documento }}
+          </strong>
+          (no editable).
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <UFormField label="Nombres">
+            <UInput v-model="editForm.nombres" class="w-full" />
+          </UFormField>
+          <UFormField label="Apellidos">
+            <UInput v-model="editForm.apellidos" class="w-full" />
+          </UFormField>
+          <UFormField label="Correo electrónico" class="sm:col-span-2">
+            <UInput v-model="editForm.email" type="email" class="w-full" />
+          </UFormField>
+          <UFormField label="Teléfono" class="sm:col-span-2">
+            <UInput v-model="editForm.phone" class="w-full" />
+          </UFormField>
+        </div>
+        <p
+          v-if="editing && editing.estado !== 'autorizado'"
+          class="mt-3 text-xs text-muted-foreground"
+        >
+          Si cambias el correo, se enviará un nuevo código de autorización.
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton variant="ghost" @click="editOpen = false"> Cancelar </UButton>
+          <UButton color="primary" :loading="loading" @click="confirmEdit"> Guardar </UButton>
+        </div>
+      </template>
+    </UModal>
 
     <UModal v-model:open="deleteOpen" title="Eliminar codeudor vinculado">
       <template #body>
@@ -232,7 +279,8 @@ const {
   crear,
   confirmar,
   reenviar,
-  eliminar
+  eliminar,
+  actualizar
 } = useGestionCodeudores();
 
 const codigoDigits = computed({
@@ -252,6 +300,57 @@ const codigoDigits = computed({
       .slice(0, 6);
   }
 });
+
+const splitFullName = (fullName: string | null | undefined) => {
+  const parts = String(fullName || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return { nombres: "", apellidos: "" };
+  if (parts.length === 1) return { nombres: parts[0], apellidos: "" };
+  return {
+    nombres: parts.slice(0, -1).join(" "),
+    apellidos: parts[parts.length - 1] || ""
+  };
+};
+
+const editOpen = ref(false);
+const editing = ref<CodeudorVinculo | null>(null);
+const editForm = reactive({
+  nombres: "",
+  apellidos: "",
+  email: "",
+  phone: ""
+});
+
+const askEdit = (v: CodeudorVinculo) => {
+  editing.value = v;
+  const fromFull = splitFullName(v.codeudor.full_name);
+  editForm.nombres = v.codeudor.nombres?.trim() || fromFull.nombres;
+  editForm.apellidos = v.codeudor.apellidos?.trim() || fromFull.apellidos;
+  editForm.email = v.codeudor.email || "";
+  editForm.phone = v.codeudor.phone || "";
+  error.value = null;
+  editOpen.value = true;
+};
+
+const confirmEdit = async () => {
+  if (!editing.value) return;
+  if (!editForm.nombres.trim() || !editForm.apellidos.trim() || !editForm.email.trim()) {
+    error.value = "Nombres, apellidos y correo son obligatorios.";
+    return;
+  }
+  const ok = await actualizar(editing.value.id, {
+    nombres: editForm.nombres,
+    apellidos: editForm.apellidos,
+    email: editForm.email,
+    phone: editForm.phone || null
+  });
+  if (ok) {
+    editOpen.value = false;
+    editing.value = null;
+  }
+};
 
 const deleteOpen = ref(false);
 const deleting = ref<CodeudorVinculo | null>(null);
